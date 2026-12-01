@@ -165,3 +165,82 @@ Throughout this project, I used Tidyverse functions such as `filter()`, `mutate(
 
 5. **CRAN — nycflights13 Documentation.** Provides package information and documentation for the flight dataset used in this analysis.  
    https://cran.r-project.org/web/packages/nycflights13/index.html
+
+
+## Tenzin T Addition
+
+## Introducation
+
+I extended Lakeranie's Flight Delay vignette to further explore flight delays at three major New York City airports JFK, LaGuardia , and Newark, using data from 2013.
+
+The analysis focuses on identifying which day of the week experienced the highest flight delays. It also examines the distribution of flights by departure status, including early, on-time, and delayed departures.
+
+## Which days of the week have the highest percentage of delayed flights?
+
+I used the `lubridate` package to convert the year, month, and day columns into the corresponding day of the week. If `lubridate` is not already installed, you may need to install it before running the code.
+
+```{r}
+library(lubridate)
+```
+
+```{r}
+ day_delay<- flights_clean %>%
+  mutate(
+    date = make_date(year, month, day),
+    weekday = wday(date,label = TRUE,abbr = FALSE)
+  ) %>%group_by(weekday) %>%
+  summarise(
+    flights_count = n(),
+    percent_delayed = round(mean(delayed_15, na.rm = TRUE) * 100, 2)
+  ) %>%
+  arrange(desc(percent_delayed))
+```
+
+```{r}
+ggplot(day_delay,aes(x=weekday,y=percent_delayed))+
+  geom_col(fill="steelblue")+
+  labs(title="Flight Delay Percentage by Day of the Week",
+       subtitle="JFK, LaGuardia, and Newark departures in 2013",
+       x="Day",
+       y="Flight Delay (%)")+theme_minimal()
+
+```
+
+## How early or late do flights depart?
+
+```{r}
+departure_flight <- flights %>%
+  mutate(
+    departure_status = case_when(
+      dep_delay < 0 ~ "Early",
+      dep_delay == 0 ~ "On Time",
+      dep_delay > 0 ~ "Delayed"
+    )
+  )
+```
+
+```{r}
+departure_flight %>%
+    filter(!is.na(dep_delay)) %>%
+
+  ggplot(aes(x = departure_status)) +
+  geom_bar(fill = "steelblue", width = 0.7) +
+  geom_text(
+    stat = "count",
+    aes(label = after_stat(count)),
+    vjust = -0.5,
+    size = 3.5
+  ) +
+  labs(
+    title = "Distribution of Early, On-Time, and Delayed Flights",
+       subtitle="JFK, LaGuardia, and Newark departures in 2013",
+    x = "Departure Status",
+    y = "Number of Flights"
+  ) +
+  theme_minimal()
+```
+
+## conclusion
+
+Based on the analysis, Thursday, Friday, and Monday had the highest flight delay percentages. Sunday, Tuesday, and Wednesday had relatively similar delay rates, while Saturday had the lowest percentage of delayed flights. The departure status results show that 183,575 flights departed early, while only 16,514 flights departed exactly on time. This is a positive finding, as many flights left before their scheduled departure times. However, 128,432 flights still experienced departure delays. Overall, the results show that early departures were more common than delayed departures in the 2013 dataset.
+
