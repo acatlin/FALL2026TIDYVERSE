@@ -308,7 +308,7 @@ Initial Description and Link:This vignette demonstrates the implementation of Ti
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extended Lakeranie's original Flight Delay vignette by adding two analyses:flight delay percentages by day of the week and the distribution of early, on-time, and delayed departures. I also added visualizations to present and compare the results.
 
 ### Ummay R
 Initial Description and Link: `pivot_longer()` on the `iris` dataset — [ummay_r_iris_pivot_longer.qmd](vignettes/ummay_r_iris_pivot_longer.qmd)
