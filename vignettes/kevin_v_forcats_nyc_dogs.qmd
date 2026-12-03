@@ -21,7 +21,7 @@ This vignette shows how to use forcats to clean up and summarize a messy categor
 The forcats functions covered:
 
 | Function | What it does |
-|---|---|
+|------------------------------------|------------------------------------|
 | `fct_infreq()` | Orders categories from most to least common |
 | `fct_lump_n()` | Keeps the top *n* categories and groups the rest into "Other" |
 | `fct_collapse()` | Combines several categories into one |
@@ -31,6 +31,10 @@ The forcats functions covered:
 | `fct_reorder()` | Orders categories by another variable |
 | `fct_rev()` | Reverses the order |
 | `fct_drop()` | Removes categories that no longer have any rows |
+
+### Extension (Kailot H.):
+
+This extension expands the `forcats` vignette by integrating `stringr`, `dplyr`, `tidyr`, and `ggplot2` into a connected multi-package workflow. First, instead of collapsing cross-sreed labels manually, `stringr::str_detect` and `stringr::stri_remove_all` are used to automatically classify dogs as `"mix/crossbreed"` versus `"single breed/listed"` and standardize base breed names across the entire data set. Second, the `ZipCode` column is mapped to NYC's five boroughs using `stringr::str_sub` and `dplyr::case_when`, then reshaped with `tidyr::pivot_wider` and plotted as a heatmap to compare top breed shares by borough. Finally, both features are combined using `forcats::fct_reorder` and a proportional stacked bar chart to show how the share of mixed breed versus single-breed dogs varies across NYC boroughs.
 
 ## Load the data
 
@@ -83,9 +87,9 @@ dogs |>
 
 There are three problems:
 
-1. **"Unknown" is listed as if it were a breed.** It's really missing data.
-2. **The same breed has several names.** "French Bulldog" and "Bull Dog, French" are both in the data, and pit bulls appear under several labels.
-3. **There are hundreds of rare breeds.** Most appear only a few times.
+1.  **"Unknown" is listed as if it were a breed.** It's really missing data.
+2.  **The same breed has several names.** "French Bulldog" and "Bull Dog, French" are both in the data, and pit bulls appear under several labels.
+3.  **There are hundreds of rare breeds.** Most appear only a few times.
 
 ## Step 1: Turn "Unknown" into a real missing value with `fct_na_level_to_value()`
 
@@ -236,7 +240,7 @@ The same three steps clean up the names: mark the placeholders as missing, lump 
 ## Summary
 
 | Problem | forcats solution |
-|---|---|
+|------------------------------------|------------------------------------|
 | A placeholder like "Unknown" counted as a real category | `fct_na_level_to_value()` |
 | The same category spelled several ways | `fct_collapse()` |
 | Too many rare categories | `fct_lump_n()` |
