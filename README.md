@@ -184,7 +184,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: `case_when()`, `summarize()`, `fct_reorder()`, and `ggplot2` on NY Knicks shot-chart data via `hoopR` — [kailot_h_knicks_shots.qmd](vignettes/kailot_h_knicks_shots.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: (Work In Progress) Extending NYC Dog License Analysis -  [kevin_v_forcats_nyc_dogs.qmd](vignettes/kevin_v_forcats_nyc_dogs.qmd)
 
 ### Keenan R
 Initial Description and Link: basic tidyverse functions used to analyze gender and pay [Keenan-gender-pay-analysis.qmd](vignettes/Keenan-gender-pay-analysis.qmd)
