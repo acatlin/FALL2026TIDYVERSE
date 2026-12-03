@@ -75,6 +75,12 @@ n_distinct(dogs$breed)
 
 `str_to_title()` from stringr fixes capitalization, so "COCKAPOO" and "Cockapoo" become the same value. Even after that, there are `r n_distinct(dogs$breed)` different breeds, which is far too many to read in a chart.
 
+### Load tidyr
+
+```{r}
+library(tidyr)
+```
+
 ## The problem: too many categories
 
 Here is what happens when we plot the breed column as it is.
