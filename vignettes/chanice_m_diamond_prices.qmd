@@ -1,6 +1,6 @@
 ---
 title: "Exploring Diamond Prices with dplyr and ggplot2"
-author: "Chanice Mckenzie"
+author: "Chanice Mckenzie (extended by Jocelyn Slater)"
 format:
   html:
     toc: true
@@ -141,10 +141,67 @@ stopifnot(sum(size_cut_summary$diamonds) == nrow(diamonds_data))
 cat("Checks passed: all observations are accounted for.\n")
 ```
 
+# Extension: Holding carat, color, and clarity constant
+
+*Extension by Jocelyn Slater.* The original conclusion suggested two follow-ups: use `filter()` to compare diamonds with similar carat, clarity, and color.
+
+## 7. Compare like-for-like diamonds with `filter()`
+
+Even within a carat-size group, cuts can differ in their mix of colors and clarities. The most direct fix is to compare only diamonds that are nearly identical on those characteristics. `filter()` keeps the rows that meet every condition, and `between()` is a readable shortcut for `carat >= 0.95 & carat <= 1.05`.
+
+To choose a color and clarity with plenty of data, we first `count()` the combinations among diamonds close to 1 carat.
+
+```{r}
+one_carat <- diamonds_clean |>
+  filter(between(carat, 0.95, 1.05))
+
+one_carat |>
+  count(color, clarity, sort = TRUE) |>
+  slice_head(n = 5) |>
+  kable(caption = "Most common color/clarity combinations among ~1 ct diamonds")
+```
+
+Color **G** with clarity **VS2** is common and sits in the middle of both scales, so we use it as our comparison set.
+
+```{r}
+matched_diamonds <- one_carat |>
+  filter(color == "G", clarity == "VS2")
+
+matched_summary <- matched_diamonds |>
+  group_by(cut) |>
+  summarise(
+    diamonds = n(),
+    mean_carat = mean(carat),
+    median_price = median(price),
+    .groups = "drop"
+  )
+
+matched_summary |>
+  kable(
+    digits = c(0, 0, 2, 0),
+    caption = "Median price by cut: 0.95–1.05 ct, color G, clarity VS2"
+  )
+```
+
+Once carat, color, and clarity are held (nearly) constant, the ordering of cut lines up with quality: Fair diamonds have the lowest median price and Ideal diamonds the highest. The average carat is about the same in every row, which confirms that size is no longer driving the comparison. This differs from the unadjusted table in Section 3, where better cuts did not consistently have higher median prices. The trade-off is sample size: this subset contains only `r nrow(matched_diamonds)` of the `r format(nrow(diamonds_data), big.mark = ",")` diamonds, and some cuts have few observations.
+
+```{r}
+ggplot(matched_diamonds, aes(x = cut, y = price)) +
+  geom_boxplot(fill = "#83B6C9", outlier.alpha = 0.4) +
+  scale_y_continuous(labels = scales::label_dollar()) +
+  labs(
+    title = "Among comparable diamonds, better cuts cost more",
+    subtitle = "Diamonds of 0.95–1.05 ct, color G, clarity VS2",
+    x = "Cut quality",
+    y = "Price (US dollars)",
+    caption = "Source: ggplot2 diamonds dataset."
+  ) +
+  theme_minimal()
+```
+
+
 # Conclusion
 
-This example demonstrates a common Tidyverse workflow: **create variables with `mutate()` and `case_when()`, aggregate with `group_by()` and `summarise()`, rank with `arrange()`, and visualize with `ggplot2`.** Looking at cut and price alone can obscure differences in diamond size; grouping by carat provides additional context. The results are descriptive, not causal: price may also depend on clarity, color, and other characteristics. A possible extension would use `filter()` or a regression model to examine diamonds with similar carat, clarity, and color.
+This example demonstrates a common Tidyverse workflow: **create variables with `mutate()` and `case_when()`, aggregate with `group_by()` and `summarise()`, rank with `arrange()`, and visualize with `ggplot2`.** Looking at cut and price alone can obscure differences in diamond size; grouping by carat provides additional context.
 
-# Data source and reproducibility
-
-The dataset is `ggplot2::diamonds`, included in the [ggplot2 package](https://ggplot2.tidyverse.org/reference/diamonds.html). This vignette requires R and the packages `dplyr`, `ggplot2`, `knitr`, and `scales`. Install them if needed with `install.packages(c("dplyr", "ggplot2", "knitr", "scales"))`. To reproduce the analysis, open this `.qmd` in RStudio and select **Render**. No local data files are required.
+The extension followed up on the original suggestion by comparing like-for-like diamonds. Using `filter()` to restrict the data to ~1 ct, color G, clarity VS2 diamonds which leads us to the result that among otherwise comparable diamonds, better cuts sell for more.The apparent price disadvantage of ideal cuts in the raw data comes from their smaller average size and different color and clarity mix. Possible next steps include adding an interaction between cut and carat, or including the `depth` and `table` measurements.
