@@ -22,6 +22,9 @@ Without these functions, you would need to write the same line of code once for 
 
 The example uses FiveThirtyEight's **Bad Drivers** dataset. It has one row per state with fatal crash statistics, average car insurance premiums, and insurance company losses per insured driver. Since I work in insurance, I was curious whether states with worse drivers actually pay more for car insurance.
 
+**Original vignette:** Supriya P.  
+**Extended analysis:** Bikash Bhowmik
+
 **Data source:** FiveThirtyEight, "Dear Mona, Which State Has The Worst Drivers?" (2014). Data: <https://github.com/fivethirtyeight/data/tree/master/bad-drivers>
 
 ## Loading the Data
@@ -143,6 +146,131 @@ ggplot(drivers, aes(x = losses, y = premium)) +
 
 Premiums track insurance losses (correlation 0.62), but they have almost no relationship with the driver behavior measures. The fatal crash rate is even slightly negative. In other words, states with "worse" drivers by these measures do not pay more. Premiums seem to follow what insurers pay out in claims, which also depends on things like repair costs, medical costs and how often people sue.
 
+## Extended Analysis: Identifying Insurance Risk Patterns Across States
+
+This section extends the original analysis by using additional dplyr functions to classify states, identify driver-risk patterns, and compare insurance premiums.
+
+### 1. Identifying States with Multiple Risk Indicators
+
+The `if_any()` function identifies rows where at least one selected column meets a condition. The `if_all()` function identifies rows where every selected column meets the condition.
+
+Here, I identify states with high speeding or alcohol-related fatal collision percentages. The threshold of 0.20 represents 20% because the percentage columns were converted into proportions earlier in the analysis.
+
+```{r}
+risk_states <- drivers %>%
+  filter(if_any(
+    c(pct_speeding, pct_alcohol),
+    ~ .x >= 0.20
+  )) %>%
+  select(state, pct_speeding, pct_alcohol, premium)
+
+risk_states %>%
+  arrange(desc(premium)) %>%
+  kable(caption = "States with at least one elevated driver-risk indicator")
+```
+
+We can also identify states where both indicators meet the threshold using `if_all()`.
+
+```{r}
+drivers %>%
+  filter(if_all(
+    c(pct_speeding, pct_alcohol),
+    ~ .x >= 0.20
+  )) %>%
+  select(state, pct_speeding, pct_alcohol, premium) %>%
+  kable(caption = "States meeting both risk thresholds")
+```
+
+These thresholds are illustrative analytical choices, not official definitions of high-risk driving. The purpose is to demonstrate how `if_any()` and `if_all()` can identify observations based on conditions across multiple columns.
+
+### 2. Categorizing Insurance Premiums with `case_when()`
+
+The `case_when()` function creates categories based on multiple conditions. Here, I classify states into low, medium, and high premium groups using the 25th and 75th percentiles.
+
+```{r}
+premium_cutoffs <- quantile(
+  drivers$premium,
+  probs = c(0.25, 0.75),
+  na.rm = TRUE
+)
+
+drivers <- drivers %>%
+  mutate(
+    premium_category = case_when(
+      premium <= premium_cutoffs[1] ~ "Low Premium",
+      premium >= premium_cutoffs[2] ~ "High Premium",
+      TRUE ~ "Medium Premium"
+    ),
+    premium_category = factor(
+      premium_category,
+      levels = c("Low Premium", "Medium Premium", "High Premium"),
+      ordered = TRUE
+    )
+  )
+
+drivers %>%
+  count(premium_category) %>%
+  kable(caption = "Number of States by Premium Category")
+```
+
+This classification makes it easier to compare states without examining every individual premium value. The ordered factor also ensures that the categories appear in a logical low-to-high order in later visualizations.
+
+### 3. Comparing Premiums and Losses with `group_by()` and `summarize()`
+
+The `group_by()` function divides observations into groups. The `summarize()` function then calculates statistics for each group.
+
+```{r}
+premium_comparison <- drivers %>%
+  group_by(premium_category) %>%
+  summarize(
+    number_of_states = n(),
+    average_premium = round(mean(premium, na.rm = TRUE), 2),
+    average_losses = round(mean(losses, na.rm = TRUE), 2),
+    average_loss_ratio = round(mean(loss_ratio, na.rm = TRUE), 3),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(average_premium))
+
+premium_comparison %>%
+  kable(caption = "Insurance Statistics by Premium Category")
+```
+
+This table compares average premiums, collision losses, and loss ratios across the three categories. It provides a grouped view of the insurance data and makes it easier to examine differences between lower-, middle-, and higher-premium states.
+
+### 4. Visualizing Premium Categories
+
+A boxplot helps compare the distribution of insurance premiums across the categories.
+
+```{r}
+ggplot(
+  drivers,
+  aes(x = premium_category, y = premium, fill = premium_category)
+) +
+  geom_boxplot(show.legend = FALSE) +
+  labs(
+    title = "Distribution of Insurance Premiums by Category",
+    x = "Premium Category",
+    y = "Average Insurance Premium ($)"
+  ) +
+  theme_minimal()
+```
+
+The boxplot shows how premiums vary within the categories. It also helps identify unusually high or low state premiums.
+
+### 5. What Did the Extended Analysis Show?
+
+The extended analysis demonstrates how several dplyr functions can work together:
+
+- `if_any()` identifies states meeting at least one risk condition.
+- `if_all()` identifies states meeting all selected conditions.
+- `case_when()` classifies states based on premium values.
+- `group_by()` and `summarize()` compare insurance statistics across premium categories.
+- `ggplot2` communicates the results visually.
+
+These methods provide additional ways to explore the relationship between driver-risk indicators and insurance costs.
+
+The analysis is descriptive. It does not establish that driver behavior causes higher or lower insurance premiums. The categories and thresholds are used to demonstrate data manipulation and exploration rather than to establish official insurance risk classifications.
+
 ## Summary
 
 | Function | What it does | Example from this vignette |
@@ -151,7 +279,11 @@ Premiums track insurance losses (correlation 0.62), but they have almost no rela
 | `across()` in `summarize()` | Same summary on many columns | Mean of every numeric column |
 | `across()` with a list | Several summaries on many columns | Min and max of every `pct_` column |
 | `across()` in `mutate()` | Same change to many columns | Converted every percentage to a proportion |
-
+| `if_any()` | Finds rows where at least one condition is true | Identified states with speeding or alcohol indicators at or above 20% |
+| `if_all()` | Finds rows where all conditions are true | Identified states meeting both risk thresholds |
+| `case_when()` | Creates categories based on conditions | Classified states into low, medium, and high premium groups |
+| `group_by()` | Groups observations for analysis | Grouped states by premium category |
+| `summarize()` | Calculates statistics for each group | Compared average premiums, losses, and loss ratios |
 
 #### AI Citation
 

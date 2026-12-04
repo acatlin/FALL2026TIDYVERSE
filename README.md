@@ -80,7 +80,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Initial Description and Link: Explores income, poverty, and commuting patterns across New York City using dplyr and ggplot2 — [bikash_b_income_poverty_NYC.qmd](vignettes/bikash_b_income_poverty_NYC.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Supriya P.'s Bad Drivers vignette with if_any(), if_all(), case_when(), grouped summaries, and a premium-category boxplot. Pull Request: To be added.
 
 ### Cecilia D
 
