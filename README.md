@@ -50,7 +50,7 @@ Revision/Addition Description and Link: Added a `separate_wider_delim()` example
 
 Initial Description and Link: Demonstrates dplyr, tidyr, and ggplot2 using international tourism data — [anastasiia_g_tourism.qmd](vignettes/anastasiia_g_tourism.qmd)
 
-Revision/Addition Description and Link: Extended Esra D's ultramarathon vignette by comparing median pace across age, gender, and experience groups using dplyr and ggplot2 — [esra_d_ultra_running_age.qmd](vignettes/esra_d_ultra_running_age.qmd)
+Revision/Addition Description and Link: Extended Esra D's ultramarathon vignette by comparing median pace across age, gender, and experience groups using dplyr and ggplot2 — [PR #41](https://github.com/acatlin/FALL2026TIDYVERSE/pull/41)
 
 ### Akash S
 Initial Description and Link: Demonstrates dplyr and ggplot2 by comparing city and highway fuel economy using the mpg dataset — [akash_s_mpg.qmd](vignettes/akash_s_mpg.qmd)
