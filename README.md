@@ -212,7 +212,11 @@ Initial Description and Link: This project explores flight delays at JFK, LaGuar
 
 [View My NYC Flight Delays Vignette](vignettes/Lakeranie_b_flight_delays.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extended Ellie Wilser's Electricity Mix Data vignette by analyzing how solar and wind electricity generation shares changed across five countries. Using Tidyverse functions such as filter(), mutate(), group_by(), summarise(), and pivot_wider(), I added a comparison of renewable electricity trends between 2000 and 2023, along with a line graph showing changes over time.
+
+[View My Electricity Mix Extension](vignettes/ellie_w_tidyr_energy_mix.qmd)
+
+
 
 ### Lionel D
 
