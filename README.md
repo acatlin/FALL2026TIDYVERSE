@@ -147,7 +147,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I have tried add a few lines in Jocelyn's qmd file. Just in case I have also uploaded a new file with her code and what I have added
 
 ### Esra D
 Initial Description and Link: `left_join()` and `case_when()` from dplyr on ultramarathon race data — [esra_d_ultra_running_age.qmd](https://github.com/acatlin/FALL2026TIDYVERSE/blob/main/vignettes/esra_d_ultra_running_age.qmd)
