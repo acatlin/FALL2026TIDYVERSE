@@ -92,7 +92,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Exploring diamond prices using dplyr and ggplot2, including grouping, summarization, and visualization by cut and carat size — [chanice_m_diamond_prices.qmd](vignettes/chanice_m_diamond_prices.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Zaina Hassan Edit: exploring how cut, clarity, and color relate to the price of approximately one carat diamonds. [Edited Vignette](https://github.com/zxinah/FALL2026TIDYVERSE/blob/main/vignettes/chanice_m_diamond_prices.qmd)
 
 ### Christine L
 
@@ -121,9 +121,7 @@ Revision/Addition Description and Link: *TBD*
 ### Dillon L
 Initial Description and Link: Exploring N64 genres with filter(), count(), and arrange() — [dillon_l_n64_genres.qmd](vignettes/dillon_l_n64_genres.qmd)
 
-Initial Description and Link: *TBD*
-
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended's Dillon's vignette with more `dplyr` functions to answer which N64 genres sold the most games with `group_by()`, `summarise()`, and `slice_max()` examples. [PR #30](https://github.com/acatlin/FALL2026TIDYVERSE/pull/30)
 
 ### Dylan D
 
@@ -141,7 +139,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Exploring Electricity Mix Data with Tidyverse [ellie_w_tidyr_energy_mix.qmd](vignettes/ellie_w_tidyr_energy_mix.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: https://github.com/acatlin/FALL2026TIDYVERSE/pull/32
 
 ### Enrique D
 
@@ -214,7 +212,11 @@ Initial Description and Link: This project explores flight delays at JFK, LaGuar
 
 [View My NYC Flight Delays Vignette](vignettes/Lakeranie_b_flight_delays.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extended Ellie Wilser's Electricity Mix Data vignette by analyzing how solar and wind electricity generation shares changed across five countries. Using Tidyverse functions such as filter(), mutate(), group_by(), summarise(), and pivot_wider(), I added a comparison of renewable electricity trends between 2000 and 2023, along with a line graph showing changes over time.
+
+[View My Electricity Mix Extension](vignettes/ellie_w_tidyr_energy_mix.qmd)
+
+
 
 ### Lionel D
 
@@ -308,7 +310,7 @@ Initial Description and Link:This vignette demonstrates the implementation of Ti
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extended Lakeranie's original Flight Delay vignette by adding two analyses:flight delay percentages by day of the week and the distribution of early, on-time, and delayed departures. I also added visualizations to present and compare the results.-[PR#33] (https://github.com/acatlin/FALL2026TIDYVERSE/pull/33)
 
 ### Ummay R
 Initial Description and Link: `pivot_longer()` on the `iris` dataset — [ummay_r_iris_pivot_longer.qmd](vignettes/ummay_r_iris_pivot_longer.qmd)
