@@ -164,7 +164,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Data Science: Into the Tidyverse. An exploration of the tidyverse using Marvel Comic Data. [Jocelyn_S_IntoTheTidyverse.qmd](vignettes/Jocelyn_S_IntoTheTidyverse.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extended Chanice's original work by adding a comparison of diamonds of similar carat, clarity and color with filter() [chanice_m_diamond_prices.qmd](https://github.com/acatlin/FALL2026TIDYVERSE/blob/main/vignettes/chanice_m_diamond_prices.qmd)
 
 ### Johnny M
 
