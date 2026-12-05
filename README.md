@@ -92,7 +92,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Exploring diamond prices using dplyr and ggplot2, including grouping, summarization, and visualization by cut and carat size — [chanice_m_diamond_prices.qmd](vignettes/chanice_m_diamond_prices.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Zaina Hassan Edit: exploring how cut, clarity, and color relate to the price of approximately one carat diamonds. [Edited Vignette](https://github.com/zxinah/FALL2026TIDYVERSE/blob/main/vignettes/chanice_m_diamond_prices.qmd)
 
 ### Christine L
 
