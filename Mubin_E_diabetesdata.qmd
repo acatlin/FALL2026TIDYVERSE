@@ -1,98 +1,149 @@
 ---
-title: "tidyVerse"
-author: "Mubin Ejaz"
+title: "Diabetes Data Analysis - Extension"
 format: html
-editor: visual
+editor: source
 ---
 
-## TidyVerse Assignment
-
 ```{r}
-#Loading the package, tidyverse
+#| label: setup
+#| message: false
 library(tidyverse)
 
-```
-
-## Introduction:
-
-I'd like to look at correlation between:
-
-1\) Different genders and their glucose levels\
-2) Different household income and glucose levels\
-3) People with glucose vs parents having diabetes or not.
-
-```{r}
-#Loading diabetes dataset from Kaggle.com
 DiabetesData <- read.csv(
   "https://drive.usercontent.google.com/download?id=1KeT2EImIqQS6IUuRGZfePNNrDMB6F8jh&export=download&confirm=t"
 )
-
 ```
+
+## Extension of the Original TidyVerse Assignment
+
+### Overview of the Original Work
+
+The original assignment by Mubin Ejaz explores random blood glucose levels in relation to gender, age group, household income, and parental diabetes history. It loads the dataset using `read.csv()`, calculates group means using `group_by()` and `summarise()`, and uses a grouped bar chart and an income scatter plot with a linear trend line. Parental diabetes history is identified as a research question but is not analyzed in the original code.
+
+### Improvements Introduced
+
+I extend the original work through data quality assessment, a reusable custom function, additional descriptive statistics, 95% confidence intervals, box plots, and formal Pearson correlation testing. These additions retain the original TidyVerse framework and research objectives.
+
+### Extension 1: Data Quality Assessment
+
+The original analysis does not explicitly assess missing values. The following code examines dataset structure and reports missing observations for each variable.
 
 ```{r}
-# Group the data by age group and gender
-DiabetesData %>% group_by(age_group, gender)%>%
+glimpse(DiabetesData)
 
-  # Calculate the average random glucose level for each group
-  summarise(
-    avg_glucose = mean(random_glucose_mg_dl)
-  )
+missing_summary <- DiabetesData %>%
+  summarise(across(everything(), ~sum(is.na(.)))) %>%
+  pivot_longer(everything(), names_to = "Variable",
+               values_to = "Missing_Values") %>%
+  mutate(Missing_Percentage = round(
+    Missing_Values / nrow(DiabetesData) * 100, 2))
 
-#loading graphing library to analyse and visualize the data 
-library(ggplot2)
-
-# Group the data by age group and gender, then calculate the
-# average random glucose level for each group.
-DiabetesData %>%
-  group_by(age_group, gender) %>%
-  
- # Calculate the average glucose level and remove the grouping
-  # from the resulting data frame.
-  summarise(
-    avg_glucose = mean(random_glucose_mg_dl),
-    .groups = "drop"
-  ) %>%
-  
-  
-  # Create a bar chart with age group on the x-axis,
-  # average glucose on the y-axis, and gender represented by fill.
-  ggplot(aes(x = age_group, y = avg_glucose, fill = gender)) +
-  
-  
-  # Create side-by-side bars for each gender within each age group.
-  geom_col(position = "dodge")
-
-
-
-
-
+missing_summary
 ```
+
+### Extension 2: Development of a Reusable Function
+
+Instead of repeatedly calculating only average glucose levels, I introduce `summarize_glucose()`, a reusable function that calculates sample size, mean, median, standard deviation, minimum, maximum, standard error and 95% confidence intervals. Confidence intervals are unavailable for groups with fewer than two valid observations.
 
 ```{r}
-# Create a new data frame called "db" by selecting the variables
-# needed for the analysis from the DiabetesData dataset.
-db <- DiabetesData %>% 
-  select(annual_income,
-         gender,
-         age_group,
-         weight_kg,
-         random_glucose_mg_dl)
+summarize_glucose <- function(data, ...) {
+  data %>%
+    filter(is.finite(random_glucose_mg_dl)) %>%
+    group_by(...) %>%
+    summarise(
+      Count = n(),
+      Mean = mean(random_glucose_mg_dl),
+      Median = median(random_glucose_mg_dl),
+      SD = sd(random_glucose_mg_dl),
+      Minimum = min(random_glucose_mg_dl),
+      Maximum = max(random_glucose_mg_dl),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      SE = SD / sqrt(Count),
+      Margin = qt(0.975, df = pmax(Count - 1, 1)) * SE,
+      Lower_CI = Mean - Margin,
+      Upper_CI = Mean + Margin
+    )
+}
 
-# Create a scatter plot to examine the relationship between
-# annual income and random glucose levels.
-ggplot(db, aes(x = annual_income, y = random_glucose_mg_dl)) +
-  
-   # Add individual data points to the plot.
-  # A low alpha value makes the points more transparent,
-  # which helps when many points overlap.
-  geom_point(alpha=0.1)+
-  
- # Add a linear regression line to show the overall trend
-  # between annual income and random glucose level.
-  geom_smooth(method="lm")
+# Apply the function to different grouping variables
+summarize_glucose(DiabetesData, gender)
+summarize_glucose(DiabetesData, age_group)
 
-# There seems to be no / week correletion between annual income and diabetes / glucose levels 
-
-
-
+glucose_summary <- summarize_glucose(DiabetesData, age_group, gender)
+glucose_summary
 ```
+
+### Extension 3: Enhanced Visualization with Confidence Intervals
+
+The original grouped bar chart displays average glucose levels. I add error bars representing approximate 95% confidence intervals for the group means, assuming independent observations and an appropriate sampling distribution.
+
+```{r}
+ggplot(glucose_summary, aes(x = age_group, y = Mean, fill = gender)) +
+  geom_col(position = position_dodge(0.8), width = 0.7) +
+  geom_errorbar(aes(ymin = Lower_CI, ymax = Upper_CI),
+                position = position_dodge(0.8), width = 0.2,
+                na.rm = TRUE) +
+  labs(title = "Average Glucose Levels by Age and Gender",
+       subtitle = "With 95% Confidence Intervals",
+       x = "Age Group", y = "Average Glucose (mg/dL)",
+       fill = "Gender") +
+  theme_minimal()
+```
+
+### Extension 4: Analysis of Glucose Distribution
+
+I introduce box plots to examine the median, interquartile range, variability and potential outliers across age groups and genders, rather than relying exclusively on group means.
+
+```{r}
+ggplot(DiabetesData %>% filter(is.finite(random_glucose_mg_dl)),
+       aes(x = gender, y = random_glucose_mg_dl, fill = gender)) +
+  geom_boxplot(alpha = 0.7) +
+  facet_wrap(~age_group) +
+  labs(title = "Distribution of Glucose Levels",
+       subtitle = "Comparison across Gender and Age Groups",
+       x = "Gender", y = "Random Glucose (mg/dL)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+### Extension 5: Pearson Correlation Analysis
+
+The original assignment suggests a weak or absent relationship between income and glucose based on visual inspection. I introduce Pearson's correlation coefficient and a significance test to evaluate the linear association quantitatively.
+
+```{r}
+correlation_data <- DiabetesData %>%
+  select(annual_income, random_glucose_mg_dl) %>%
+  filter(is.finite(annual_income), is.finite(random_glucose_mg_dl))
+
+if (nrow(correlation_data) >= 3 &&
+    sd(correlation_data$annual_income) > 0 &&
+    sd(correlation_data$random_glucose_mg_dl) > 0) {
+  correlation_coefficient <- cor(
+    correlation_data$annual_income,
+    correlation_data$random_glucose_mg_dl, method = "pearson")
+  print(correlation_coefficient)
+  correlation_test <- cor.test(
+    correlation_data$annual_income,
+    correlation_data$random_glucose_mg_dl, method = "pearson")
+  print(correlation_test)
+} else {
+  message("Insufficient valid observations or variation for Pearson correlation.")
+}
+```
+
+Pearson's coefficient measures the direction and strength of a linear relationship. The p-value tests the null hypothesis of zero population correlation under the test assumptions. Neither establishes causation.
+
+### Conclusion of the Extended Analysis
+
+My contribution extends the original descriptive analysis through data quality assessment, functional programming, additional descriptive statistics, confidence intervals, enhanced visualizations and formal correlation testing. The reusable `summarize_glucose()` function reduces code duplication, while the additional visualizations and statistical test improve interpretation. The original research question concerning parental diabetes history remains outside this extension because its dataset column name has not been verified.
+
+| Component | Original work | My extension |
+|---|---|---|
+| Data quality | No explicit missing-value assessment | Missing-value counts and percentages |
+| Aggregation | Group means | Reusable custom function |
+| Statistics | Mean | Median, SD, SE, minimum and maximum |
+| Bar chart | Grouped bars | 95% confidence intervals |
+| Distribution | Not included | Faceted box plots |
+| Income correlation | Scatter plot and trend line | Pearson correlation and significance test |
