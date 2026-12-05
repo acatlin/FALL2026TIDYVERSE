@@ -93,3 +93,70 @@ ggplot(price_summary, aes(x = pub_year, y = mean_price)) +
 ```
 
 # Discussion and Next Steps
+
+Two additional steps are proposed here. One is to calculate the variation (standard deviation) of prices through time. The second one is to visulize both the average and the variation in the same graph.
+
+For the variation of the price of the comic books, the summarize command is expanded to include the standard deviation.
+
+{r}
+
+# Create a price summary including standard deviation over time 
+price_summary2 <- comics_clean %>% 
+  filter(!is.na(pub_year), !is.na(Price_numeric)) %>% group_by(pub_year) %>% 
+  summarize( mean_price = mean(Price_numeric, na.rm = TRUE), median_price = median(Price_numeric, na.rm = TRUE), 
+    sd_price = sd(Price_numeric, na.rm = TRUE),     
+ issue_count = n(), .groups = "drop" )
+
+
+
+The time trend of the standard deviation of comic book prices can be plotted in a similar graph as the average.
+
+{r}
+# Plot the price summary only standard deviation
+ggplot(price_summary2, aes(x = pub_year, y = sd_price)) +
+  geom_line(color = "#E23636", linewidth = 1.2) +
+  geom_point(color = "#202020", size = 2) +
+  labs(
+    title = "Comic Book Price Variation Over Time",
+    x = "Publication Year",
+    y = "Price Variation ($)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14)
+  )
+
+Next, both the average and the variation of comic prices are plotted together in one graph. Hoping to make the distinction clear, a bar graph is used for averages (mean) and a line graph for the variation (standard deviation).
+
+The command geom-col instead of geom-bar is used because in the latter the height of the bar is proportional to the number of cases while the former presents the actual values. In the background geom_col uses stat_identity(): leaving the data as is (https://ggplot2.tidyverse.org/reference/geom_bar.html).
+
+{r}
+#Plot the price summary average & standard deviation 
+ggplot(price_summary2, aes(x = pub_year)) + geom_line(aes(y = sd_price),color = "#E23636", linewidth = 0.7) + geom_col(aes(y = mean_price), color = "green")+
+  labs(
+    title = "Comic Book Price Average and Variation Over Time",
+    x = "Publication Year", y = "Price Average and Variation ($)"
+  )+
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14)
+  )
+
+Clearly, the graph is not very useful as the bars prevent properly seeing the line. Thus, below, two lines are used.
+
+However, before introducing this graph it should be mentioned that in this case the range of values and scale of the two variables are similar. Thus, they can be plotted in the same y-axis. It is possible, when needed, to use two separate y-axes. (see https://r-graph-gallery.com/line-chart-dual-Y-axis-ggplot2.html). 
+
+{r}
+#lot the price summary average & standard deviation 
+ggplot(price_summary2, aes(x = pub_year)) + geom_line(aes(y = sd_price),color = "#E23636", linewidth = 0.7) + geom_line(aes(y = mean_price),color = "green", linewidth = 1.5)+
+  labs(
+    title = "Comic Book Price Average and Variation Over Time", 
+    subtitle = ("Average prices in green, variation in red"),
+    x = "Publication Year", y = "Price Average and Variation ($)"
+  )+
+  theme_minimal() +
+  theme(
+    plot.title = element_text(face = "bold", size = 14)
+  )
+
+Now, both lines, the time trends of average price of comic books  and their variation are plotted in the same graph.
