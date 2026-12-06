@@ -194,7 +194,7 @@ Revision/Addition Description and Link: *TBD*
 ### Kenny J
 Initial Description and Link: dplyr `across()` for working on many columns at once, using a food delivery orders dataset — [kenny_j_dplyr_across.qmd](vignettes/kenny_j_dplyr_across.qmd)
 
-Revision/Addition Description and Link: Added `pivot_wider()` and a faceted ggplot2 box plot to Ummay R's iris `pivot_longer()` vignette
+Revision/Addition Description and Link: Added `pivot_wider()` and a faceted ggplot2 box plot to Ummay R's iris `pivot_longer()` vignette — [PR #42](https://github.com/acatlin/FALL2026TIDYVERSE/pull/42)
 
 Revision/Addition Description and Link: *TBD*
 
