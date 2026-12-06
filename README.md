@@ -252,7 +252,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: This vignette demonstrates how to use the **Tidyverse** to import, inspect, transform, summarize, and visualize an observational dataset. The dataset contains information about online news articles and the number of times each article was shared. (Muhammad_I_online_news_popularity_analysis_using_tidyverse.qmd)[vignettes/Muhammad_I_online_news_popularity_analysis_using_tidyverse.qmd]
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extend the original work through data quality assessment, a reusable custom function, additional descriptive statistics, 95% confidence intervals, box plots, and formal Pearson correlation testing. These additions retain the original TidyVerse framework and research objectives. [PR # 35]  https://github.com/Muhammad-Imran91/FALL2026TIDYVERSE/commit/90ffdc609a84b4981994fb7385c623831e6b5a04
 
 ### Muntasir M
 Initial Description and Link: Analyzing Vehicle Fuel Efficiency with Tidyverse. This vignette demonstrates how to use filter(), mutate(), group_by(), summarise(), arrange(), and ggplot2 to analyze and visualize vehicle fuel efficiency using the mpg dataset.
