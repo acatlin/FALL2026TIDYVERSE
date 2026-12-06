@@ -256,6 +256,34 @@ The same three steps clean up the names: mark the placeholders as missing, lump 
 
 The key idea is that a factor keeps both the values and the *order* of the categories, and forcats lets you change that order and those categories without touching the underlying data.
 
+## Extension (Kailot H.): Combining `forcats` with `stringr`, `tidyr`, and `ggplot2`
+
+### Using `stringr` to clean crossbreeds and flag mixes
+
+In Step 2, several `"Crossbreed"` labels were collapsed with `fct_collapse()`. Because there are hundreds of breeds in the data set, we can combine `stringr::str_detect()` and `stringr::str_remove_all()` with `forcats` to flag mixes and strip `"Crossbreed"` or `"Mix"` suffixes across the entire data set automatically. Additionally, `stringr::str_squish` removes leading or trailing spaces and collapses repeated spaces inside a string.
+
+```{r}
+dogs_cleaned <- dogs |> 
+  filter(!is.na(breed)) |> 
+  mutate(
+    breed_chr = as.character(breed),
+    breed_type = if_else(
+      str_detect(BreedName, regex("crossbreed|\\mix\\b|/", ignore_case = TRUE)),
+      "Mix / Crossbreed",
+      "Single Breed Listed"
+    ),
+    base_breed = breed_chr |>
+      str_remove_all(regex("\\s*(crossbreed|\\bmix\\b)$", ignore_case = TRUE)) |> 
+      str_squish() |> 
+      factor()
+  )
+
+tibble(
+  before_stringr = n_distinct(dogs$breed, na.rm = TRUE),
+  after_stringr  = n_distinct(dogs_cleaned$base_breed)
+)
+```
+
 ## Source
 
 - NYC Department of Health and Mental Hygiene. *NYC Dog Licensing Dataset*. NYC Open Data. <https://data.cityofnewyork.us/Health/NYC-Dog-Licensing-Dataset/nu7n-tubp>
