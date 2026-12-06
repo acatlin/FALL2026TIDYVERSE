@@ -337,6 +337,40 @@ ggplot(borough_breeds, aes(x = fct_infreq(borough),
 
 ```
 
+### Comparing mix/crossbreed share across boroughs with `fct_reorder()`
+
+Combining the regex `breed_type` classification with the `ZipCode`-based `borough` mapping lets us see how the share of mixed-breed versus single-breed dogs varies across NYC boroughs.
+
+```{r}
+#| fig-height: 4
+
+borough_mix_share <- dogs_boro |>
+  count(borough, breed_type) |>
+  group_by(borough) |>
+  mutate(
+    share = n / sum(n),
+    mix_share = sum(share[breed_type == "Mix / Crossbreed"])
+  ) |>
+  ungroup() |>
+  mutate(borough = fct_reorder(borough, mix_share))
+
+ggplot(borough_mix_share, aes(x = share, y = borough, fill = breed_type)) +
+  geom_col(width = 0.7) +
+  scale_x_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c(
+    "Mix / Crossbreed" = "#2a78d6",
+    "Single Breed Listed" = "#aecbeb"
+  )) +
+  labs(
+    title = "Share of mixed/crossbreed vs. single-breed dogs by NYC borough",
+    subtitle = "Boroughs ordered by share of mixed/crossbreed dogs using fct_reorder()",
+    x = "Share of licensed dogs",
+    y = NULL,
+    fill = "Listing Type"
+  ) +
+  theme_minimal()
+```
+
 ## Source
 
 - NYC Department of Health and Mental Hygiene. *NYC Dog Licensing Dataset*. NYC Open Data. <https://data.cityofnewyork.us/Health/NYC-Dog-Licensing-Dataset/nu7n-tubp>
