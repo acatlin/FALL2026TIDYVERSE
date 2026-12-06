@@ -1,10 +1,14 @@
 ---
 title: "Comparing City and Highway Fuel Economy with dplyr and ggplot2"
-author: "Akash Sourav"
+author:
+  - "Akash Sourav (Original Author)"
+  - "Yeimi Perez (TidyVerse Extension)"
 format:
   html:
     toc: true
+    toc-depth: 3
     embed-resources: true
+    theme: cosmo
 execute:
   echo: true
   message: false
@@ -13,23 +17,17 @@ execute:
 
 ## Purpose
 
-Which vehicle classes have the highest average highway fuel economy, and how
-much higher is highway mileage than city mileage in this dataset?
+Which vehicle classes have the highest average highway fuel economy, and how much higher is highway mileage than city mileage in this dataset?
 
-This vignette demonstrates how to use `dplyr` to select variables, filter rows,
-create a variable, and summarize groups, then use `ggplot2` to visualize the
-results. The example uses `ggplot2::mpg`, so no downloaded data file, API key,
-or working-directory change is required.
+This vignette demonstrates how to use `dplyr` to select variables, filter rows, create a variable, and summarize groups, then use `ggplot2` to visualize the results. The example uses `ggplot2::mpg`, so no downloaded data file, API key, or working-directory change is required.
 
 ## Setup and data source
 
-Use R 4.1 or later for the native pipe, `|>`. If needed, run
-`install.packages(c("dplyr", "ggplot2", "knitr"))` once in the R console before
-rendering. Package installation is deliberately kept outside the executable
-analysis.
+Use R 4.1 or later for the native pipe, `|>`. If needed, run `install.packages(c("dplyr", "ggplot2", "knitr", "tidyr"))` once in the R console before rendering. Package installation is deliberately kept outside the executable analysis.
 
 ```{r}
 #| label: setup
+
 library(dplyr)
 library(ggplot2)
 
@@ -37,24 +35,17 @@ library(ggplot2)
 cars <- ggplot2::mpg
 ```
 
-The [ggplot2 documentation](https://ggplot2.tidyverse.org/reference/mpg.html)
-describes `mpg` as a subset of EPA fuel-economy data. It contains vehicle
-configurations from 1999 and 2008. A model can appear in multiple rows because
-its year, engine, transmission, or other characteristics can differ. A row
-therefore represents a configuration, not a distinct model or a vehicle sale.
+The [ggplot2 documentation](https://ggplot2.tidyverse.org/reference/mpg.html) describes `mpg` as a subset of EPA fuel-economy data. It contains vehicle configurations from 1999 and 2008. A model can appear in multiple rows because its year, engine, transmission, or other characteristics can differ. A row therefore represents a configuration, not a distinct model or a vehicle sale.
 
-The main variables used here are `class` (vehicle class), `cty` (city miles per
-gallon), and `hwy` (highway miles per gallon). Higher mpg means more distance
-traveled per gallon of fuel.
+The main variables used here are `class` (vehicle class), `cty` (city miles per gallon), and `hwy` (highway miles per gallon). Higher mpg means more distance traveled per gallon of fuel.
 
 ## 1. Inspect and select the variables
 
-`select()` chooses columns. `summarise()` without grouping produces one summary
-row for the entire dataset. `n()` counts rows, while `n_distinct()` counts
-different values.
+`select()` chooses columns. `summarise()` without grouping produces one summary row for the entire dataset. `n()` counts rows, while `n_distinct()` counts different values.
 
 ```{r}
 #| label: inspect-data
+
 cars_selected <- cars |>
   select(manufacturer, model, year, class, cty, hwy)
 
@@ -72,13 +63,11 @@ knitr::kable(data_check, caption = "Dataset size and missing-value checks")
 
 ## 2. Filter rows and create a new variable
 
-`filter()` keeps rows satisfying the stated conditions. The checks below keep
-records with a known class and positive, nonmissing mpg values. `mutate()` adds
-`highway_gain`, the difference between highway and city mpg for each record.
-For example, 30 highway mpg and 22 city mpg produce a gain of 8 mpg.
+`filter()` keeps rows satisfying the stated conditions. The checks below keep records with a known class and positive, nonmissing mpg values. `mutate()` adds `highway_gain`, the difference between highway and city mpg for each record. For example, 30 highway mpg and 22 city mpg produce a gain of 8 mpg.
 
 ```{r}
 #| label: prepare-data
+
 cars_clean <- cars_selected |>
   filter(
     !is.na(class),
@@ -97,20 +86,15 @@ knitr::kable(
 )
 ```
 
-The filters remove **`r rows_removed` records**, leaving **`r nrow(cars_clean)`**
-for analysis. I retain both years and all vehicle configurations. I do not
-remove repeated model names because configurations are legitimate observations.
-No missing values are imputed, and mpg values are kept in their original units.
+The filters remove **`r rows_removed` records**, leaving **`r nrow(cars_clean)`** for analysis. I retain both years and all vehicle configurations. I do not remove repeated model names because configurations are legitimate observations. No missing values are imputed, and mpg values are kept in their original units.
 
 ## 3. Group, summarize, and rank vehicle classes
 
-`group_by(class)` makes the following calculations run separately for each
-vehicle class. `summarise()` returns one row per class; `.groups = "drop"`
-returns an ungrouped result. `arrange(desc(mean_highway))` sorts the class
-averages from highest to lowest highway mpg.
+`group_by(class)` makes the following calculations run separately for each vehicle class. `summarise()` returns one row per class; `.groups = "drop"` returns an ungrouped result. `arrange(desc(mean_highway))` sorts the class averages from highest to lowest highway mpg.
 
 ```{r}
 #| label: summarize-classes
+
 class_summary <- cars_clean |>
   group_by(class) |>
   summarise(
@@ -134,17 +118,14 @@ knitr::kable(
 
 ## 4. Visualize the grouped results
 
-`ggplot()` starts a plot and `aes()` maps variables to visual properties.
-`geom_col()` uses the already calculated mean as the bar height. This differs
-from the default `geom_bar()`, which counts rows. `reorder()` orders the class
-labels by their highway averages, and `coord_flip()` makes the labels easier
-to read.
+`ggplot()` starts a plot and `aes()` maps variables to visual properties. `geom_col()` uses the already calculated mean as the bar height. This differs from the default `geom_bar()`, which counts rows. `reorder()` orders the class labels by their highway averages, and `coord_flip()` makes the labels easier to read.
 
 ```{r}
 #| label: fig-highway-by-class
 #| fig-cap: "Average highway mpg by vehicle class. Each configuration receives equal weight."
 #| fig-width: 8
 #| fig-height: 5
+
 ggplot(class_summary, aes(x = reorder(class, mean_highway), y = mean_highway)) +
   geom_col(fill = "#356B8C", width = 0.7) +
   coord_flip() +
@@ -161,6 +142,7 @@ ggplot(class_summary, aes(x = reorder(class, mean_highway), y = mean_highway)) +
 
 ```{r}
 #| label: calculate-findings
+
 # Take the first and last rows of the table already sorted by highway mpg.
 highest_class <- class_summary |> slice_head(n = 1)
 lowest_class <- class_summary |> slice_tail(n = 1)
@@ -168,38 +150,846 @@ overall_gain <- mean(cars_clean$highway_gain)
 class_gap <- highest_class$mean_highway - lowest_class$mean_highway
 ```
 
-- **`r highest_class$class`** has the highest class average highway fuel economy
-  at **`r round(highest_class$mean_highway, 1)` mpg**, based on
-  **`r highest_class$records` configurations**.
-- **`r lowest_class$class`** has the lowest class average at
-  **`r round(lowest_class$mean_highway, 1)` mpg**, based on
-  **`r lowest_class$records` configurations**. The highest and lowest class
-  averages differ by **`r round(class_gap, 1)` mpg**.
-- Across all configurations, highway fuel economy exceeds city fuel economy
-  by **`r round(overall_gain, 1)` mpg on average**. This is the average of the
-  row-level differences, not an average of equally weighted class averages.
+- **`r highest_class$class`** has the highest class average highway fuel economy at **`r round(highest_class$mean_highway, 1)` mpg**, based on **`r highest_class$records` configurations**.
+- **`r lowest_class$class`** has the lowest class average at **`r round(lowest_class$mean_highway, 1)` mpg**, based on **`r lowest_class$records` configurations**. The highest and lowest class averages differ by **`r round(class_gap, 1)` mpg**.
+- Across all configurations, highway fuel economy exceeds city fuel economy by **`r round(overall_gain, 1)` mpg on average**. This is the average of the row-level differences, not an average of equally weighted class averages.
 
-These are descriptive comparisons of this sample. The classes have different
-numbers of configurations, and a class average can hide differences among its
-models. Every configuration receives equal weight; these are not sales-weighted
-averages. The data cover two historical years and a selected set of models, so
-the findings should not be generalized to all cars or today's vehicle market.
-The analysis does not establish that vehicle class causes a particular mpg.
+These are descriptive comparisons of this sample. The classes have different numbers of configurations, and a class average can hide differences among its models. Every configuration receives equal weight; these are not sales-weighted averages. The data cover two historical years and a selected set of models, so the findings should not be generalized to all cars or today's vehicle market. The analysis does not establish that vehicle class causes a particular mpg.
 
-This workflow shows how to move from row-level data to a readable comparison:
-`select()` chooses variables, `filter()` checks usable records, `mutate()`
-creates a measure, `group_by()` and `summarise()` calculate class statistics,
-and `arrange()` and `ggplot2` make those results easier to interpret.
+This workflow shows how to move from row-level data to a readable comparison: `select()` chooses variables, `filter()` checks usable records, `mutate()` creates a measure, `group_by()` and `summarise()` calculate class statistics, and `arrange()` and `ggplot2` make those results easier to interpret.
+
+------------------------------------------------------------------------
+
+# TidyVerse EXTEND Assignment
+
+**Extension Author:** Yeimi Perez
+
+**Course:** DATA 607 - Data Acquisition and Management
+
+**Institution:** CUNY School of Professional Studies
+
+**Semester:** Fall 2026
+
+## Extension: Historical Fuel Economy and Annual Fuel Costs
+
+### Introduction and approach
+
+For this TidyVerse extension, I will build upon Akash Sourav's original analysis of city and highway fuel economy. While the original analysis compares average fuel efficiency across vehicle classes, I will extend the analysis by examining how fuel efficiency changed between 1999 and 2008 and how these differences may affect annual gasoline expenses.
+
+My approach incorporates additional TidyVerse functions, including `pivot_wider()`, `pivot_longer()`, `case_when()`, and `across()`. I will also use grouped summaries and visualizations to communicate the results. This extension demonstrates how data transformation can provide practical insights that may support consumer decision-making.
+
+### Research questions
+
+1.  Which vehicle classes experienced the greatest improvement in average highway fuel economy between 1999 and 2008?
+
+2.  Which vehicle classes have the lowest estimated annual gasoline expenses?
+
+3.  How do estimated annual fuel expenses differ between city, highway, and mixed driving conditions?
+
+## 5. Additional TidyVerse functions
+
+The following functions extend the original analysis:
+
+| Function | Package | Purpose |
+|------------------------|------------------------|------------------------|
+| `pivot_wider()` | tidyr | Converts rows into columns for side-by-side comparisons. |
+| `pivot_longer()` | tidyr | Converts columns into rows for grouped visualizations. |
+| `case_when()` | dplyr | Creates categories based on multiple conditions. |
+| `across()` | dplyr | Applies a function to multiple columns simultaneously. |
+| `mutate()` | dplyr | Creates new calculated variables. |
+| `slice_max()` | dplyr | Identifies observations with the highest values. |
+| `slice_min()` | dplyr | Identifies observations with the lowest values. |
+
+```{r}
+#| label: yeimi-extension-setup
+
+# Load the additional TidyVerse package.
+library(tidyr)
+
+# Reuse the cleaned dataset from the original analysis.
+extension_data <- cars_clean
+
+# Confirm the available years and number of configurations.
+extension_data |>
+  count(year, name = "configurations") |>
+  knitr::kable(
+    caption = "Number of vehicle configurations by year"
+  )
+```
+
+Reusing the original cleaned dataset avoids unnecessary duplication and ensures that both analyses apply the same data-quality criteria.
+
+## 6. Historical fuel economy analysis
+
+### 6.1 Calculate average highway MPG by year and class
+
+The original analysis combines observations from both years. To understand historical differences, I will separate the observations by vehicle class and year.
+
+```{r}
+#| label: yeimi-yearly-summary
+
+yearly_summary <- extension_data |>
+
+  # Group observations by vehicle class and year.
+  group_by(class, year) |>
+
+  # Calculate average highway MPG and sample size.
+  summarise(
+    avg_highway = mean(hwy),
+    configurations = n(),
+    .groups = "drop"
+  ) |>
+
+  # Arrange observations by class and year.
+  arrange(class, year)
+
+knitr::kable(
+  yearly_summary,
+  digits = 2,
+  caption = "Average highway fuel economy by class and year"
+)
+```
+
+### 6.2 Reshape the data using pivot_wider()
+
+The `pivot_wider()` function converts the year values into separate columns. This makes it easier to compare 1999 and 2008 directly.
+
+```{r}
+#| label: yeimi-pivot-wider
+
+fuel_comparison <- yearly_summary |>
+
+  # Select the variables needed for comparison.
+  select(class, year, avg_highway) |>
+
+  # Convert each year into a separate column.
+  pivot_wider(
+    names_from = year,
+    values_from = avg_highway,
+    names_prefix = "mpg_"
+  )
+
+knitr::kable(
+  fuel_comparison,
+  digits = 2,
+  caption = "Side-by-side comparison of average highway MPG"
+)
+```
+
+### 6.3 Calculate percentage changes and classify trends
+
+I will use `mutate()` to calculate the absolute and percentage change in average highway MPG.
+
+The `case_when()` function will classify each vehicle class as improved, declined, unchanged, or unavailable.
+
+```{r}
+#| label: yeimi-percentage-change
+
+fuel_trends <- fuel_comparison |>
+
+  mutate(
+
+    # Calculate the absolute difference in MPG.
+    mpg_change = mpg_2008 - mpg_1999,
+
+    # Calculate the percentage change relative to 1999.
+    percent_change = 100 * mpg_change / mpg_1999,
+
+    # Classify the direction of the change.
+    trend = case_when(
+      is.na(mpg_change) ~ "Unavailable",
+      mpg_change > 0 ~ "Improved",
+      mpg_change < 0 ~ "Declined",
+      mpg_change == 0 ~ "No change",
+      TRUE ~ "Unavailable"
+    )
+  ) |>
+
+  # Rank vehicle classes by percentage change.
+  arrange(desc(percent_change))
+
+knitr::kable(
+  fuel_trends,
+  digits = 2,
+  col.names = c(
+    "Vehicle Class",
+    "1999 MPG",
+    "2008 MPG",
+    "MPG Change",
+    "Percentage Change",
+    "Trend"
+  ),
+  caption = "Historical changes in average highway fuel economy"
+)
+```
+
+### 6.4 Visualize percentage changes
+
+The following visualization identifies which vehicle classes experienced improvements or declines in average highway MPG.
+
+```{r}
+#| label: fig-yeimi-historical-change
+#| fig-width: 9
+#| fig-height: 5
+#| fig-cap: "Percentage change in average highway fuel economy between 1999 and 2008."
+
+fuel_trends |>
+
+  # Keep only classes with observations in both years.
+  filter(!is.na(percent_change)) |>
+
+  ggplot(
+    aes(
+      x = reorder(class, percent_change),
+      y = percent_change,
+      fill = trend
+    )
+  ) +
+
+  # Create bars using the calculated percentage changes.
+  geom_col(width = 0.7) +
+
+  # Add a reference line representing no change.
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray40"
+  ) +
+
+  coord_flip() +
+
+  scale_fill_manual(
+    values = c(
+      "Improved" = "#238B45",
+      "Declined" = "#CB454A",
+      "No change" = "#999999"
+    )
+  ) +
+
+  labs(
+    title = "Changes in Highway Fuel Economy",
+    subtitle = "Comparison between 1999 and 2008",
+    x = "Vehicle Class",
+    y = "Percentage Change (%)",
+    fill = "Trend"
+  ) +
+
+  theme_minimal(base_size = 12)
+```
+
+### 6.5 Compare average highway MPG visually
+
+The following grouped bar chart provides another way to compare average highway fuel economy across the two years.
+
+```{r}
+#| label: fig-yeimi-year-comparison
+#| fig-width: 9
+#| fig-height: 5
+
+ggplot(
+  yearly_summary,
+  aes(
+    x = class,
+    y = avg_highway,
+    fill = factor(year)
+  )
+) +
+
+  geom_col(
+    position = "dodge",
+    width = 0.7
+  ) +
+
+  scale_fill_manual(
+    values = c(
+      "1999" = "#9ECAE1",
+      "2008" = "#2171B5"
+    )
+  ) +
+
+  labs(
+    title = "Highway Fuel Economy by Vehicle Class and Year",
+    subtitle = "Average MPG across sampled vehicle configurations",
+    x = "Vehicle Class",
+    y = "Average Highway MPG",
+    fill = "Year"
+  ) +
+
+  theme_minimal(base_size = 12)
+```
+
+### 6.6 Historical analysis findings
+
+```{r}
+#| label: yeimi-historical-findings
+
+# Identify the class with the largest percentage change.
+largest_change <- fuel_trends |>
+  filter(!is.na(percent_change)) |>
+  slice_max(
+    order_by = percent_change,
+    n = 1,
+    with_ties = FALSE
+  )
+
+# Identify the class with the smallest percentage change.
+smallest_change <- fuel_trends |>
+  filter(!is.na(percent_change)) |>
+  slice_min(
+    order_by = percent_change,
+    n = 1,
+    with_ties = FALSE
+  )
+
+# Count the number of classes in each trend category.
+trend_counts <- fuel_trends |>
+  count(trend)
+
+knitr::kable(
+  trend_counts,
+  caption = "Number of vehicle classes by historical trend"
+)
+```
+
+The vehicle class with the largest percentage change was **`r largest_change$class`**, with a change of **`r round(largest_change$percent_change, 2)`%**.
+
+The vehicle class with the smallest percentage change was **`r smallest_change$class`**, with a change of **`r round(smallest_change$percent_change, 2)`%**.
+
+This comparison demonstrates how grouping observations by year can reveal historical differences that may not be visible when both years are combined.
+
+## 7. Estimating annual gasoline expenses
+
+### 7.1 Establish assumptions
+
+Fuel efficiency is an important consideration when purchasing a vehicle. To make the original analysis more practical, I will estimate annual gasoline expenses under three different driving scenarios.
+
+The following assumptions are used for illustration:
+
+- Annual driving distance: 12,000 miles.
+- Gasoline price: \$3.50 per gallon.
+- City-only scenario: 100% city driving.
+- Highway-only scenario: 100% highway driving.
+- Mixed-driving scenario: 50% city and 50% highway driving.
+
+These assumptions are hypothetical and do not represent actual historical or current gasoline prices.
+
+```{r}
+#| label: yeimi-cost-assumptions
+
+annual_miles <- 12000
+gas_price <- 3.50
+
+city_share <- 0.50
+highway_share <- 0.50
+
+# Verify that the mixed-driving proportions total 100%.
+stopifnot(city_share + highway_share == 1)
+
+assumptions <- tibble::tibble(
+  Assumption = c(
+    "Annual driving distance",
+    "Gasoline price per gallon",
+    "Mixed-driving city share",
+    "Mixed-driving highway share"
+  ),
+  Value = c(
+    "12,000 miles",
+    "$3.50",
+    "50%",
+    "50%"
+  )
+)
+
+knitr::kable(
+  assumptions,
+  caption = "Annual fuel cost assumptions"
+)
+```
+
+### 7.2 Calculate fuel expenses using mutate()
+
+Annual gasoline expenses are calculated using the following formula:
+
+$$\text{Annual Fuel Cost} =
+\frac{\text{Annual Miles}}{\text{Miles per Gallon}}
+\times \text{Gasoline Price}$$
+
+For mixed driving, city and highway fuel consumption are calculated separately and then added together.
+
+```{r}
+#| label: yeimi-calculate-costs
+
+vehicle_costs <- extension_data |>
+
+  mutate(
+
+    # Estimate annual fuel expenses for city driving.
+    annual_city_cost =
+      (annual_miles / cty) * gas_price,
+
+    # Estimate annual fuel expenses for highway driving.
+    annual_highway_cost =
+      (annual_miles / hwy) * gas_price,
+
+    # Calculate expenses for 50% city and 50% highway driving.
+    annual_mixed_cost =
+      (
+        (annual_miles * city_share / cty) +
+        (annual_miles * highway_share / hwy)
+      ) * gas_price,
+
+    # Calculate the difference between city and highway costs.
+    annual_savings =
+      annual_city_cost - annual_highway_cost
+  )
+
+knitr::kable(
+  vehicle_costs |>
+    select(
+      manufacturer,
+      model,
+      class,
+      year,
+      annual_city_cost,
+      annual_highway_cost,
+      annual_mixed_cost,
+      annual_savings
+    ) |>
+    head(10),
+  digits = 2,
+  caption = "Estimated annual fuel expenses for the first ten configurations"
+)
+```
+
+Calculating fuel expenses at the individual configuration level before averaging provides a more appropriate estimate than dividing annual mileage by the average MPG of an entire class.
+
+### 7.3 Summarize expenses using across()
+
+The `across()` function allows the same calculation to be applied to multiple columns simultaneously. Instead of writing a separate mean calculation for every expense variable, I can summarize all four variables in a single operation.
+
+```{r}
+#| label: yeimi-across-summary
+
+cost_summary <- vehicle_costs |>
+
+  # Group the observations by vehicle class.
+  group_by(class) |>
+
+  summarise(
+
+    # Apply mean() to multiple cost variables.
+    across(
+      c(
+        annual_city_cost,
+        annual_highway_cost,
+        annual_mixed_cost,
+        annual_savings
+      ),
+      mean,
+      .names = "avg_{.col}"
+    ),
+
+    # Count the configurations in each class.
+    configurations = n(),
+
+    .groups = "drop"
+  ) |>
+
+  # Rank classes by average mixed-driving expenses.
+  arrange(avg_annual_mixed_cost)
+
+knitr::kable(
+  cost_summary,
+  digits = 2,
+  col.names = c(
+    "Vehicle Class",
+    "City Cost ($)",
+    "Highway Cost ($)",
+    "Mixed Cost ($)",
+    "City vs. Highway Savings ($)",
+    "Configurations"
+  ),
+  caption = "Average estimated annual gasoline expenses by vehicle class"
+)
+```
+
+### 7.4 Visualize annual mixed-driving expenses
+
+```{r}
+#| label: fig-yeimi-mixed-cost
+#| fig-width: 9
+#| fig-height: 5
+
+ggplot(
+  cost_summary,
+  aes(
+    x = reorder(class, avg_annual_mixed_cost),
+    y = avg_annual_mixed_cost
+  )
+) +
+
+  geom_col(
+    fill = "#287D8E",
+    width = 0.7
+  ) +
+
+  coord_flip() +
+
+  scale_y_continuous(
+    labels = function(x) {
+      paste0("$", format(
+        x,
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ))
+    }
+  ) +
+
+  labs(
+    title = "Estimated Annual Gasoline Expenses",
+    subtitle = "12,000 miles annually, $3.50 per gallon, 50% city and 50% highway",
+    x = "Vehicle Class",
+    y = "Average Annual Fuel Cost"
+  ) +
+
+  theme_minimal(base_size = 12)
+```
+
+## 8. Comparing driving scenarios using pivot_longer()
+
+The previous table contains separate columns for city, highway, and mixed-driving expenses.
+
+The `pivot_longer()` function converts these columns into rows. This creates a long-format dataset that is more suitable for comparing multiple driving scenarios in a single visualization.
+
+```{r}
+#| label: yeimi-pivot-longer
+
+cost_long <- cost_summary |>
+
+  # Select the three driving scenarios.
+  select(
+    class,
+    avg_annual_city_cost,
+    avg_annual_highway_cost,
+    avg_annual_mixed_cost
+  ) |>
+
+  # Convert the cost columns into rows.
+  pivot_longer(
+    cols = starts_with("avg_annual_"),
+    names_to = "driving_scenario",
+    values_to = "annual_cost"
+  ) |>
+
+  # Replace technical column names with readable labels.
+  mutate(
+    driving_scenario = case_when(
+      driving_scenario == "avg_annual_city_cost" ~ "City",
+      driving_scenario == "avg_annual_highway_cost" ~ "Highway",
+      driving_scenario == "avg_annual_mixed_cost" ~ "Mixed"
+    ),
+
+    # Control the display order of the scenarios.
+    driving_scenario = factor(
+      driving_scenario,
+      levels = c("City", "Mixed", "Highway")
+    )
+  )
+
+knitr::kable(
+  head(cost_long, 9),
+  digits = 2,
+  caption = "Annual fuel expenses in long format"
+)
+```
+
+### 8.1 Visualize city, highway, and mixed-driving costs
+
+```{r}
+#| label: fig-yeimi-driving-scenarios
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(
+  cost_long,
+  aes(
+    x = class,
+    y = annual_cost,
+    fill = driving_scenario
+  )
+) +
+
+  geom_col(
+    position = "dodge",
+    width = 0.75
+  ) +
+
+  scale_fill_manual(
+    values = c(
+      "City" = "#D95F02",
+      "Mixed" = "#7570B3",
+      "Highway" = "#1B9E77"
+    )
+  ) +
+
+  scale_y_continuous(
+    labels = function(x) {
+      paste0("$", format(
+        x,
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ))
+    }
+  ) +
+
+  labs(
+    title = "Annual Fuel Costs Across Driving Scenarios",
+    subtitle = "Comparison of city, highway, and mixed driving",
+    x = "Vehicle Class",
+    y = "Estimated Annual Gasoline Cost",
+    fill = "Driving Scenario"
+  ) +
+
+  theme_minimal(base_size = 12) +
+
+  theme(
+    axis.text.x = element_text(
+      angle = 30,
+      hjust = 1
+    ),
+    legend.position = "bottom"
+  )
+```
+
+This visualization demonstrates how driving conditions can affect annual gasoline expenses even when the annual driving distance and gasoline price remain constant.
+
+## 9. Identify the most and least economical vehicle classes
+
+The `slice_min()` and `slice_max()` functions allow me to identify the vehicle classes with the lowest and highest estimated mixed-driving expenses.
+
+```{r}
+#| label: yeimi-cost-rankings
+
+# Identify the vehicle class with the lowest annual expenses.
+lowest_cost <- cost_summary |>
+  slice_min(
+    order_by = avg_annual_mixed_cost,
+    n = 1,
+    with_ties = FALSE
+  )
+
+# Identify the vehicle class with the highest annual expenses.
+highest_cost <- cost_summary |>
+  slice_max(
+    order_by = avg_annual_mixed_cost,
+    n = 1,
+    with_ties = FALSE
+  )
+
+# Calculate the estimated annual difference.
+annual_cost_difference <-
+  highest_cost$avg_annual_mixed_cost -
+  lowest_cost$avg_annual_mixed_cost
+
+# Calculate the hypothetical difference over five years.
+five_year_difference <- annual_cost_difference * 5
+
+# Create a summary table.
+cost_rankings <- bind_rows(
+  lowest_cost |>
+    mutate(category = "Lowest annual cost"),
+  highest_cost |>
+    mutate(category = "Highest annual cost")
+) |>
+  select(
+    category,
+    class,
+    avg_annual_mixed_cost
+  )
+
+knitr::kable(
+  cost_rankings,
+  digits = 2,
+  col.names = c(
+    "Category",
+    "Vehicle Class",
+    "Estimated Annual Cost ($)"
+  ),
+  caption = "Most and least economical vehicle classes"
+)
+```
+
+### 9.1 Financial interpretation
+
+Under the mixed-driving assumptions, the vehicle class with the lowest estimated annual gasoline expenses is **`r lowest_cost$class`**, with an average annual cost of $`r format(round(lowest_cost$avg_annual_mixed_cost, 2), big.mark = ",", nsmall = 2)`.
+
+The vehicle class with the highest estimated annual gasoline expenses is **`r highest_cost$class`**, with an average annual cost of $`r format(round(highest_cost$avg_annual_mixed_cost, 2), big.mark = ",", nsmall = 2)`.
+
+The estimated annual difference between these two vehicle classes is **\$`r format(round(annual_cost_difference, 2), big.mark = ",", nsmall = 2)`**.
+
+Over five years, this difference could amount to approximately **\$`r format(round(five_year_difference, 2), big.mark = ",", nsmall = 2)`**, assuming that annual mileage, gasoline prices, and fuel efficiency remain constant.
+
+This demonstrates how fuel efficiency differences can translate into meaningful long-term differences in gasoline expenses.
+
+## 10. Sensitivity analysis
+
+Gasoline prices fluctuate over time. To understand how changes in gasoline prices may affect annual expenses, I will compare the estimated costs at \$3.00, \$3.50, \$4.00, and \$4.50 per gallon.
+
+This additional example introduces `crossing()` from the tidyr package, which creates combinations of vehicle classes and gasoline price scenarios.
+
+```{r}
+#| label: yeimi-sensitivity-analysis
+
+# Define hypothetical gasoline prices.
+gas_prices <- c(3.00, 3.50, 4.00, 4.50)
+
+# Calculate average mixed-driving fuel consumption by class.
+class_consumption <- vehicle_costs |>
+  group_by(class) |>
+  summarise(
+    avg_annual_gallons = mean(
+      annual_mixed_cost / gas_price
+    ),
+    .groups = "drop"
+  )
+
+# Create all combinations of classes and gasoline prices.
+sensitivity_analysis <- crossing(
+  class_consumption,
+  scenario_price = gas_prices
+) |>
+
+  # Calculate annual expenses for each price scenario.
+  mutate(
+    estimated_annual_cost =
+      avg_annual_gallons * scenario_price
+  )
+
+knitr::kable(
+  head(sensitivity_analysis, 12),
+  digits = 2,
+  caption = "Annual fuel expenses under different gasoline prices"
+)
+```
+
+### 10.1 Visualize the sensitivity analysis
+
+```{r}
+#| label: fig-yeimi-sensitivity
+#| fig-width: 10
+#| fig-height: 6
+
+ggplot(
+  sensitivity_analysis,
+  aes(
+    x = scenario_price,
+    y = estimated_annual_cost,
+    color = class,
+    group = class
+  )
+) +
+
+  geom_line(linewidth = 1) +
+
+  geom_point(size = 2.5) +
+
+  scale_x_continuous(
+    breaks = gas_prices,
+    labels = function(x) {
+      paste0("$", sprintf("%.2f", x))
+    }
+  ) +
+
+  scale_y_continuous(
+    labels = function(x) {
+      paste0("$", format(
+        x,
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ))
+    }
+  ) +
+
+  labs(
+    title = "Impact of Gasoline Prices on Annual Fuel Expenses",
+    subtitle = "Mixed-driving scenario across four hypothetical gasoline prices",
+    x = "Gasoline Price per Gallon",
+    y = "Estimated Annual Fuel Cost",
+    color = "Vehicle Class"
+  ) +
+
+  theme_minimal(base_size = 12) +
+
+  theme(
+    legend.position = "bottom"
+  )
+```
+
+The sensitivity analysis demonstrates that annual gasoline expenses increase as gasoline prices increase. Vehicle classes with higher annual fuel consumption experience larger increases in total expenses for the same increase in gasoline prices.
+
+## 11. Extension limitations
+
+Although this analysis provides useful insights, several limitations should be considered.
+
+- The dataset contains vehicle configurations from only 1999 and 2008 and does not represent today's vehicle market.
+
+- The vehicles observed in 1999 are not necessarily the same models or configurations observed in 2008.
+
+- Vehicle classes contain different numbers of observations, which may affect the comparability of class averages.
+
+- The estimated fuel expenses are based on hypothetical gasoline prices and annual driving distances.
+
+- Actual fuel consumption may vary depending on traffic, driving behavior, weather, vehicle maintenance, and other environmental conditions.
+
+- The financial analysis considers gasoline expenses only. It does not include purchase prices, insurance, maintenance, financing, or depreciation.
+
+- The analysis is descriptive and does not establish causal relationships.
+
+## 12. Extension conclusion
+
+This extension builds upon the original fuel economy analysis by introducing historical comparisons and a practical financial application. By separating the observations into 1999 and 2008, I was able to examine changes in average highway fuel economy that were not visible when both years were combined.
+
+I also expanded the analysis by estimating annual gasoline expenses under city, highway, and mixed-driving conditions. The sensitivity analysis further demonstrates how changes in gasoline prices can affect the estimated annual expenses associated with different vehicle classes.
+
+One of the most important concepts I learned from this extension is how reshaping data can support different types of analysis. The `pivot_wider()` function made historical comparisons easier, while `pivot_longer()` helped prepare the data for visual comparisons across driving scenarios.
+
+Additionally, `across()` reduced repetitive code by applying the same calculation to multiple variables, and `case_when()` allowed me to create meaningful categories based on the results.
+
+Overall, this assignment demonstrates how the TidyVerse can be used not only to clean and summarize data but also to transform statistical findings into practical information that may support decision-making.
+
 
 ## Reproducibility
 
 Save this file and click **Render** in RStudio, or run
-`quarto render vignettes/akash_s_mpg.qmd` from the repository root. All results
-are computed from the bundled dataset. The following records the R and package
-versions used during rendering.
+`quarto render vignettes/akash_s_mpg.qmd` from the repository root.
+
+All results are computed from the built-in `ggplot2::mpg` dataset.
+
+This extension maintains reproducibility by:
+
+- Reusing the original cleaned dataset.
+- Avoiding absolute file paths.
+- Avoiding external data downloads and API credentials.
+- Defining all analytical assumptions within the document.
+- Generating tables, figures, and findings dynamically.
+- Recording the R and package versions used during rendering.
+
+If necessary, install the required packages in the R Console
+before rendering:
+
+```r
+install.packages(c("dplyr", "ggplot2", "tidyr", "knitr"))
+```
+
+The following records the R and package versions used during
+rendering.
 
 ```{r}
 #| label: session-information
+
 sessionInfo()
 ```
 
@@ -208,3 +998,10 @@ sessionInfo()
 - [ggplot2: mpg dataset documentation](https://ggplot2.tidyverse.org/reference/mpg.html)
 - [dplyr: introduction and core verbs](https://dplyr.tidyverse.org/articles/dplyr.html)
 - [ggplot2: geom_col and geom_bar](https://ggplot2.tidyverse.org/reference/geom_bar.html)
+- [tidyr: pivot_wider](https://tidyr.tidyverse.org/reference/pivot_wider.html)
+- [tidyr: pivot_longer](https://tidyr.tidyverse.org/reference/pivot_longer.html)
+- [dplyr: case_when](https://dplyr.tidyverse.org/reference/case_when.html)
+- [dplyr: across](https://dplyr.tidyverse.org/reference/across.html)
+- [tidyr: crossing](https://tidyr.tidyverse.org/reference/expand.html)
+- [Quarto: Using R](https://quarto.org/docs/computations/r.html)
+
