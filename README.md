@@ -317,7 +317,7 @@ Initial Description and Link: `pivot_longer()` on the `iris` dataset — [ummay_
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: Extended Kenny J's food-delivery vignette with multiple summaries using `across()`, data checks using `if_all()`, and a chart comparing mean and median delivery times.
+Revision/Addition Description and Link: Extended Kenny J's food-delivery vignette with multiple summaries using `across()`, data checks using `if_all()`, and a chart comparing mean and median delivery times. [PR #49](https://github.com/acatlin/FALL2026TIDYVERSE/pull/49)
 
 ### Valery S
 
