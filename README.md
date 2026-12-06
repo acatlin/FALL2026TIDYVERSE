@@ -336,7 +336,7 @@ Initial Description and Link: Demonstrates `dplyr`, `tidyr`, and `ggplot2` using
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Akash Sourav's fuel economy vignette with historical MPG comparisons, annual gasoline expense estimates, driving scenario comparisons, and gasoline price sensitivity analysis using `pivot_wider()`, `pivot_longer()`, `across()`, `case_when()`, and `crossing()`. — [PR #48](https://github.com/acatlin/FALL2026TIDYVERSE/pull/48)
 
 ### Zaina H
 
