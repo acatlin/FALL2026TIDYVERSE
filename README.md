@@ -121,7 +121,7 @@ Revision/Addition Description and Link: *TBD*
 ### Dillon L
 Initial Description and Link: Exploring N64 genres with filter(), count(), and arrange() — [dillon_l_n64_genres.qmd](vignettes/dillon_l_n64_genres.qmd)
 
-Revision/Addition Description and Link: Added a 1999 vs 2008 comparison (grouping by two variables, `pivot_wider()`, dumbbell chart) and a city vs highway breakdown (`pivot_longer()`, `facet_wrap()`) to Muntasir M's fuel efficiency vignette — PR link to come
+Revision/Addition Description and Link: Added a 1999 vs 2008 comparison (grouping by two variables, `pivot_wider()`, dumbbell chart) and a city vs highway breakdown (`pivot_longer()`, `facet_wrap()`) to Muntasir M's fuel efficiency vignette — [PR #46](https://github.com/acatlin/FALL2026TIDYVERSE/pull/46)
 
 ### Dylan D
 
