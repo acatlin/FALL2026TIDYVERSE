@@ -284,6 +284,59 @@ tibble(
 )
 ```
 
+### Reshaping borough breed preferences with `dplyr` and `tidyr::pivot_wider()`
+
+Earlier, `ZipCode` was read in as text so R wouldn't treat ZIP codes as numbers. We can use `stringr::str_sub()` and `dplyr::case_when()` to map each dog's 3-digit ZIP prefix to its NYC borough and then use `tidyr::pivot_wider()` and `ggplot2::geom_tile()` to compare which breeds are most popular in each borough.
+
+```{r}
+#| fig-height: 5
+
+dogs_boro <- dogs_cleaned |> 
+  mutate(
+    zip_prefix = str_sub(ZipCode, 1, 3),
+    borough = case_when(
+      zip_prefix %in% c("100", "101", "102") ~ "Manhattan",
+      zip_prefix %in% c("103") ~ "Staten Island",
+      zip_prefix %in% c("104") ~ "Bronx",
+      zip_prefix %in% c("112") ~ "Brooklyn",
+      zip_prefix %in% c("110", "111", "112", "113", "114", "116") ~ "Queens",
+    TRUE ~ NA_character_
+      )
+  ) |> 
+  drop_na(borough)
+
+borough_breeds <- dogs_boro |>
+  mutate(top_breed = fct_lump_n(base_breed, n = 8, other_level = "Other")) |>
+  count(borough, top_breed) |>
+  group_by(borough) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  filter(top_breed != "Other")
+
+borough_breeds |>
+  mutate(share_pct = scales::percent(share, accuracy = 0.1)) |>
+  select(Breed = top_breed, borough, share_pct) |>
+  pivot_wider(names_from = borough, values_from = share_pct)
+
+ggplot(borough_breeds, aes(x = fct_infreq(borough),
+                           y = fct_rev(fct_infreq(top_breed)),
+                           fill = share)) +
+  geom_tile(color = "white", 
+            linewidth = 0.8) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)), 
+            size = 3.3) +
+  scale_fill_gradient(low = "#eef5fc", 
+                      high = "#2a78d6", 
+                      labels = scales::percent) +
+  labs(
+    title = "Share of top dog breeds across NYC boroughs",
+    subtitle = "Percentage of all licensed dogs within each borough",
+    x = NULL, y = NULL, fill = "Share"
+  ) +
+  theme_minimal()
+
+```
+
 ## Source
 
 - NYC Department of Health and Mental Hygiene. *NYC Dog Licensing Dataset*. NYC Open Data. <https://data.cityofnewyork.us/Health/NYC-Dog-Licensing-Dataset/nu7n-tubp>
