@@ -150,9 +150,7 @@ Revision/Addition Description and Link: I have tried add a few lines in Jocelyn'
 ### Esra D
 Initial Description and Link: `left_join()` and `case_when()` from dplyr on ultramarathon race data — [esra_d_ultra_running_age.qmd](https://github.com/acatlin/FALL2026TIDYVERSE/blob/main/vignettes/esra_d_ultra_running_age.qmd)
 
-Initial Description and Link: *TBD*
-
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Akash S's mpg vignette by looking inside each vehicle class: within-class spread (`sd()`, `geom_boxplot()`), best and worst configuration per class (`slice_max()`, `slice_min()`, `bind_rows()`), and whether SUVs/pickups ever match compact cars (`filter()`, `pull()`) — [PR #_TBD_](https://github.com/acatlin/FALL2026TIDYVERSE/pulls)
 
 ### Gamze B
 
