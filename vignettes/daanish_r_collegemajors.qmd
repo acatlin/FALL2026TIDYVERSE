@@ -122,3 +122,109 @@ by_category |>
 ```
 
 The data cleaning process involved a combination of a few dplyr functions. We engineered the pay and gender_mixed variables, grouped by categories, and found the top performers. Engineering majors have high average pay, and the across function along with slice_max reduces repetitive coding significantly. Extensions include weighting by totals and comparing unemployment_rate by gender_mixed.
+
+
+## 8. Extension by Chanice M: Graduate-weighted pay and unemployment
+
+The earlier summary gives each major **equal weight**, regardless of how many graduates it represents. This extension adds a complementary view: weighting each major's reported median earnings by its graduate count. A category with one large major and several small majors can have a different weighted result than its simple average.
+
+The weighted average of major-level medians is **not** the actual median earnings of all graduates in that category. We calculate it as a descriptive comparison, not as an individual-level median.
+
+### Compare two ways of summarizing reported earnings
+
+The \`weighted.mean()\` function uses the \`total\` count as a weight. I first check that the weights and median pay are available and that the counts are positive. Then I use \`group_by()\` and \`summarise()\` to calculate two category-level summaries side by side.
+
+~~~{r weighted-category-summary}
+# Exclude incomplete or invalid weights before computing weighted means.
+grads_weighted <- grads_feat |>
+  filter(!is.na(major_category), !is.na(median),
+         !is.na(total), total > 0)
+
+pay_comparison <- grads_weighted |>
+  group_by(major_category) |>
+  summarise(
+    majors = n(),
+    graduates = sum(total),
+    unweighted_avg_median = mean(median),
+    graduate_weighted_avg_median = weighted.mean(median, w = total),
+    .groups = "drop"
+  ) |>
+  mutate(
+    weighted_minus_unweighted =
+      graduate_weighted_avg_median - unweighted_avg_median
+  ) |>
+  arrange(desc(abs(weighted_minus_unweighted)))
+
+pay_comparison |>
+  select(major_category, majors, graduates,
+         unweighted_avg_median, graduate_weighted_avg_median,
+         weighted_minus_unweighted) |>
+  print(n = Inf)
+~~~
+
+The \`weighted_minus_unweighted\` column makes it easy to identify categories where the choice of summary changes the result most. Positive values indicate the graduate-weighted average of reported major medians is higher than the equal-major average.
+
+### Use pivot_longer() to compare summaries on the same chart
+
+Two earnings measures stored in separate columns are convenient for analysis but less convenient for plotting. \`pivot_longer()\` places them into a single \`summary_type\` column with a corresponding earnings value.
+
+~~~{r weighted-comparison-plot, fig.width=9, fig.height=6}
+pay_comparison_long <- pay_comparison |>
+  select(major_category, unweighted_avg_median,
+         graduate_weighted_avg_median) |>
+  pivot_longer(
+    cols = c(unweighted_avg_median, graduate_weighted_avg_median),
+    names_to = "summary_type",
+    values_to = "earnings"
+  ) |>
+  mutate(
+    summary_type = recode(
+      summary_type,
+      unweighted_avg_median = "Equal weight per major",
+      graduate_weighted_avg_median = "Weighted by graduates"
+    )
+  )
+
+ggplot(
+  pay_comparison_long,
+  aes(x = earnings,
+      y = forcats::fct_reorder(major_category, earnings, .fun = mean),
+      color = summary_type)
+) +
+  geom_point(size = 2.5, position = position_dodge(width = 0.5)) +
+  scale_x_continuous(labels = scales::label_dollar()) +
+  labs(
+    title = "Does weighting by graduate count change category comparisons?",
+    subtitle = "Average of major-level median earnings; not individual-level median pay",
+    x = "Average of reported major medians",
+    y = "Major category",
+    color = "Summary method"
+  ) +
+  theme_minimal()
+~~~
+
+### Optional extension: Weighted unemployment rates
+
+A parallel calculation uses the number of employed and unemployed graduates. Unlike the earnings example, summing counts gives a directly interpretable pooled unemployment rate for the records represented by the dataset. This differs from the simple mean of the unemployment rates reported for individual majors.
+
+~~~{r category-unemployment-comparison}
+unemployment_comparison <- grads_feat |>
+  filter(!is.na(major_category),
+         !is.na(employed), !is.na(unemployed),
+         employed >= 0, unemployed >= 0,
+         employed + unemployed > 0,
+         !is.na(unemployment_rate)) |>
+  group_by(major_category) |>
+  summarise(
+    simple_average_major_rate = mean(unemployment_rate),
+    pooled_rate = sum(unemployed) / sum(employed + unemployed),
+    .groups = "drop"
+  ) |>
+  mutate(rate_difference_percentage_points =
+           100 * (pooled_rate - simple_average_major_rate)) |>
+  arrange(desc(abs(rate_difference_percentage_points)))
+
+unemployment_comparison |> print(n = Inf)
+~~~
+
+**Interpretation and limitations:** Differences between weighted and unweighted summaries reflect the relative sizes of majors, not a causal effect of choosing a major. The dataset is observational and historical. Some employed graduates may not be included in the two job-category columns used earlier, so I use the dataset's directly reported employed and unemployed counts for the pooled unemployment calculation. The two earnings methods summarize *major-level medians* and should not be misinterpreted as graduate-level median salaries.
