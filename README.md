@@ -55,7 +55,7 @@ Revision/Addition Description and Link: Extended Esra D's ultramarathon vignette
 ### Akash S
 Initial Description and Link: Demonstrates dplyr and ggplot2 by comparing city and highway fuel economy using the mpg dataset — [akash_s_mpg.qmd](vignettes/akash_s_mpg.qmd)
 
-Revision/Addition Description and Link: _TBD_
+Revision/Addition Description and Link: Extended Akash Sourav's fuel economy analysis by comparing 1999 and 2008 MPG trends, estimating annual gasoline expenses, analyzing driving scenarios, and performing gasoline price sensitivity analysis using additional TidyVerse functions, including `pivot_wider()`, `pivot_longer()`, `across()`, `case_when()`, and `crossing()`. PR link pending.
 
 
 ### Andy C
@@ -334,7 +334,7 @@ Initial Description and Link: Demonstrates `dplyr`, `tidyr`, and `ggplot2` using
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Akash Sourav's fuel economy vignette with historical MPG comparisons, annual gasoline expense estimates, driving scenario comparisons, and gasoline price sensitivity analysis using `pivot_wider()`, `pivot_longer()`, `across()`, `case_when()`, and `crossing()`. — [PR #48](https://github.com/acatlin/FALL2026TIDYVERSE/pull/48)
 
 ### Zaina H
 
