@@ -50,7 +50,7 @@ Revision/Addition Description and Link: Added a `separate_wider_delim()` example
 
 Initial Description and Link: Demonstrates dplyr, tidyr, and ggplot2 using international tourism data — [anastasiia_g_tourism.qmd](vignettes/anastasiia_g_tourism.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Esra D's ultramarathon vignette by comparing median pace across age, gender, and experience groups using dplyr and ggplot2 — [PR #41](https://github.com/acatlin/FALL2026TIDYVERSE/pull/41)
 
 ### Akash S
 Initial Description and Link: Demonstrates dplyr and ggplot2 by comparing city and highway fuel economy using the mpg dataset — [akash_s_mpg.qmd](vignettes/akash_s_mpg.qmd)
@@ -68,7 +68,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: lubridate date handling (`make_date()`, `ymd()`, `wday()`, `floor_date()`, `days_in_month()`, `weeks()`, `%m+%`) on FiveThirtyEight's daily US births data, ending with the Friday the 13th effect — [aniss_s_lubridate_births.qmd](vignettes/aniss_s_lubridate_births.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Anastasiia G's tourism vignette with the full 2019–2024 recovery path: indexing each country to 2019 with `group_by()` + `mutate()`, small-multiple line charts with `facet_wrap()`, lowest and recovery years with `slice_min(by = )`, and `left_join()` to keep countries not yet recovered — [PR #45](https://github.com/acatlin/FALL2026TIDYVERSE/pull/45)
 
 ### Arauca M
 
@@ -92,7 +92,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: Exploring diamond prices using dplyr and ggplot2, including grouping, summarization, and visualization by cut and carat size — [chanice_m_diamond_prices.qmd](vignettes/chanice_m_diamond_prices.qmd)
 
-Revision/Addition Description and Link: Zaina Hassan Edit: exploring how cut, clarity, and color relate to the price of approximately one carat diamonds. [Edited Vignette](https://github.com/zxinah/FALL2026TIDYVERSE/blob/main/vignettes/chanice_m_diamond_prices.qmd)
+Revision/Addition Description and Link: Extended Daanish R's college-majors vignette with graduate-weighted pay comparisons, `pivot_longer()` visualizations, and pooled unemployment rates — [PR #43](https://github.com/acatlin/FALL2026TIDYVERSE/pull/43)
 
 ### Christine L
 
@@ -121,7 +121,7 @@ Revision/Addition Description and Link: *TBD*
 ### Dillon L
 Initial Description and Link: Exploring N64 genres with filter(), count(), and arrange() — [dillon_l_n64_genres.qmd](vignettes/dillon_l_n64_genres.qmd)
 
-Revision/Addition Description and Link: Extended's Dillon's vignette with more `dplyr` functions to answer which N64 genres sold the most games with `group_by()`, `summarise()`, and `slice_max()` examples. [PR #30](https://github.com/acatlin/FALL2026TIDYVERSE/pull/30)
+Revision/Addition Description and Link: Added a 1999 vs 2008 comparison (grouping by two variables, `pivot_wider()`, dumbbell chart) and a city vs highway breakdown (`pivot_longer()`, `facet_wrap()`) to Muntasir M's fuel efficiency vignette — [PR #46](https://github.com/acatlin/FALL2026TIDYVERSE/pull/46)
 
 ### Dylan D
 
@@ -150,9 +150,7 @@ Revision/Addition Description and Link: I have tried add a few lines in Jocelyn'
 ### Esra D
 Initial Description and Link: `left_join()` and `case_when()` from dplyr on ultramarathon race data — [esra_d_ultra_running_age.qmd](https://github.com/acatlin/FALL2026TIDYVERSE/blob/main/vignettes/esra_d_ultra_running_age.qmd)
 
-Initial Description and Link: *TBD*
-
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Akash S's mpg vignette by looking inside each vehicle class: within-class spread (`sd()`, `geom_boxplot()`), best and worst configuration per class (`slice_max()`, `slice_min()`, `bind_rows()`), and whether SUVs/pickups ever match compact cars (`filter()`, `pull()`) — [PR #47](https://github.com/acatlin/FALL2026TIDYVERSE/pull/47)
 
 ### Gamze B
 
@@ -182,7 +180,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: `case_when()`, `summarize()`, `fct_reorder()`, and `ggplot2` on NY Knicks shot-chart data via `hoopR` — [kailot_h_knicks_shots.qmd](vignettes/kailot_h_knicks_shots.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extending NYC Dog License Analysis by combining `stringr`, `dplyr`, `tidyr`, `forcats`, and `ggplot2`-  [kevin_v_forcats_nyc_dogs.qmd](vignettes/kevin_v_forcats_nyc_dogs.qmd)
 
 ### Keenan R
 Initial Description and Link: basic tidyverse functions used to analyze gender and pay [Keenan-gender-pay-analysis.qmd](vignettes/Keenan-gender-pay-analysis.qmd)
@@ -194,7 +192,7 @@ Revision/Addition Description and Link: *TBD*
 ### Kenny J
 Initial Description and Link: dplyr `across()` for working on many columns at once, using a food delivery orders dataset — [kenny_j_dplyr_across.qmd](vignettes/kenny_j_dplyr_across.qmd)
 
-Initial Description and Link: *TBD*
+Revision/Addition Description and Link: Added `pivot_wider()` and a faceted ggplot2 box plot to Ummay R's iris `pivot_longer()` vignette — [PR #42](https://github.com/acatlin/FALL2026TIDYVERSE/pull/42)
 
 Revision/Addition Description and Link: *TBD*
 
@@ -252,14 +250,15 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: This vignette demonstrates how to use the **Tidyverse** to import, inspect, transform, summarize, and visualize an observational dataset. The dataset contains information about online news articles and the number of times each article was shared. (Muhammad_I_online_news_popularity_analysis_using_tidyverse.qmd)[vignettes/Muhammad_I_online_news_popularity_analysis_using_tidyverse.qmd]
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: I extend the original work through data quality assessment, a reusable custom function, additional descriptive statistics, 95% confidence intervals, box plots, and formal Pearson correlation testing. These additions retain the original TidyVerse framework and research objectives. [PR # 35]  https://github.com/Muhammad-Imran91/FALL2026TIDYVERSE/commit/90ffdc609a84b4981994fb7385c623831e6b5a04
 
 ### Muntasir M
 Initial Description and Link: Analyzing Vehicle Fuel Efficiency with Tidyverse. This vignette demonstrates how to use filter(), mutate(), group_by(), summarise(), arrange(), and ggplot2 to analyze and visualize vehicle fuel efficiency using the mpg dataset.
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended [Ummay R's Iris vignette](vignettes/ummay_r_iris_pivot_longer.qmd) using data reshaping, feature engineering, descriptive statistics, visualizations, and correlation analysis.
+
 
 ### Nicholas W
 
@@ -301,9 +300,7 @@ Revision/Addition Description and Link: *TBD*
 ### Supriya P
 Initial Description and Link: `rename_with()` and `across()` from dplyr on FiveThirtyEight's Bad Drivers data, comparing driver behavior with car insurance premiums. [supriya_p_across_bad_drivers.qmd](vignettes/supriya_p_across_bad_drivers.qmd)
 
-Initial Description and Link: *TBD*
-
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Added a 1999 vs. 2008 comparison to Akash S's fuel economy vignette using `pivot_wider()` and a grouped `filter()`. [PR #53](https://github.com/acatlin/FALL2026TIDYVERSE/pull/53)
 
 ### Tenzin T
 Initial Description and Link:This vignette demonstrates the implementation of Tidyverse packages to explore MTA Subway Hourly Ridership data for December 2024.[Tenzin_T_MTA_subway_ridership.qmd](vignettes/Tenzin_T_MTA_subway_ridership.qmd)
@@ -317,7 +314,7 @@ Initial Description and Link: `pivot_longer()` on the `iris` dataset — [ummay_
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Kenny J's food-delivery vignette with multiple summaries using `across()`, data checks using `if_all()`, and a chart comparing mean and median delivery times. [PR #49](https://github.com/acatlin/FALL2026TIDYVERSE/pull/49)
 
 ### Valery S
 
@@ -336,7 +333,7 @@ Initial Description and Link: Demonstrates `dplyr`, `tidyr`, and `ggplot2` using
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Akash Sourav's fuel economy vignette with historical MPG comparisons, annual gasoline expense estimates, driving scenario comparisons, and gasoline price sensitivity analysis using `pivot_wider()`, `pivot_longer()`, `across()`, `case_when()`, and `crossing()`. — [PR #48](https://github.com/acatlin/FALL2026TIDYVERSE/pull/48)
 
 ### Zaina H
 

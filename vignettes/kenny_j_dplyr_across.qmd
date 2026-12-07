@@ -153,6 +153,131 @@ ggplot(delivery_summary, aes(x = weather_condition, y = actual_delivery_time_min
 
 In this dataset, clear and cloudy weather look about the same. In heavy rain or storms, the average delivery takes the longest, costs the most, and gets the lowest rating.
 
+## Extension by Ummay Rukiya: Compare the mean and median
+
+Kenny's example compares average delivery times across weather conditions. I wanted to take that one step further and check whether the average is close to the median. A few very long deliveries can pull an average upward, so the two measures can tell different stories.
+
+### Calculate several summaries with one across()
+
+Instead of giving `across()` only one function, I gave it a named list containing `mean()`, `median()`, and `sd()`. The `.names` argument combines the original column name with the function name. For example, `actual_delivery_time_min_mean` contains the average delivery time in minutes. Standard deviation describes how spread out the values are.
+
+I reused the imported `orders` data and the weather order defined above. I kept delivery-app orders with a recognized weather category and complete, finite, nonnegative delivery-time and delivery-fee values. A zero delivery fee is valid. `if_all()` checks both numeric columns together. This makes the summaries use the same orders for both measures rather than silently averaging different subsets.
+
+```{r}
+#| label: ummay-prepare-delivery
+# Keep comparable delivery-app records for the added analysis.
+extension_candidates <- orders |>
+  filter(order_channel == "Online Delivery App")
+
+extension_orders <- extension_candidates |>
+  filter(
+    weather_condition %in% weather_levels,
+    if_all(
+      c(actual_delivery_time_min, delivery_fee_usd),
+      ~ !is.na(.x) & is.finite(.x) & .x >= 0
+    )
+  ) |>
+  mutate(weather_condition = factor(weather_condition, levels = weather_levels))
+
+knitr::kable(
+  data.frame(
+    delivery_app_orders = nrow(extension_candidates),
+    orders_retained = nrow(extension_orders),
+    orders_excluded = nrow(extension_candidates) - nrow(extension_orders)
+  ),
+  caption = "Records used in the extension"
+)
+```
+
+```{r}
+#| label: ummay-summary-functions
+# Apply all three functions to each selected column within each weather group.
+extension_summary <- extension_orders |>
+  group_by(weather_condition) |>
+  summarise(
+    orders = n(),
+    across(
+      c(actual_delivery_time_min, delivery_fee_usd),
+      list(mean = mean, median = median, sd = sd),
+      .names = "{.col}_{.fn}"
+    ),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  extension_summary,
+  digits = 2,
+  col.names = c(
+    "Weather", "Orders", "Mean time (min)", "Median time (min)",
+    "Time SD (min)", "Mean fee (USD)", "Median fee (USD)", "Fee SD (USD)"
+  ),
+  caption = "Delivery time and fee summaries by weather"
+)
+```
+
+### Reshape the summaries for a comparison chart
+
+Next, I used `tidyr::pivot_longer()` to move the mean and median delivery-time columns into rows. This gives the chart one column for the statistic and another for its value. `recode()` replaces the long column names with readable labels. The fees stay out of this chart because dollars and minutes are different units.
+
+```{r}
+#| label: ummay-reshape-summary
+# Create two rows per weather group: one for the mean and one for the median.
+extension_plot_data <- extension_summary |>
+  select(
+    weather_condition,
+    actual_delivery_time_min_mean,
+    actual_delivery_time_min_median
+  ) |>
+  tidyr::pivot_longer(
+    cols = starts_with("actual_delivery_time_min_"),
+    names_to = "statistic",
+    values_to = "delivery_time_minutes"
+  ) |>
+  mutate(
+    statistic = recode(
+      statistic,
+      actual_delivery_time_min_mean = "Mean",
+      actual_delivery_time_min_median = "Median"
+    )
+  )
+```
+
+```{r}
+#| label: ummay-mean-median-chart
+#| fig-width: 8
+#| fig-height: 5
+#| fig-alt: "Side-by-side bars compare mean and median delivery times across four weather categories."
+ggplot(
+  extension_plot_data,
+  aes(x = weather_condition, y = delivery_time_minutes, fill = statistic)
+) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.65) +
+  scale_fill_manual(values = c("Mean" = "steelblue", "Median" = "coral")) +
+  labs(
+    title = "How do average and median delivery times compare?",
+    subtitle = "Delivery-app orders in the same synthetic dataset",
+    x = "Weather condition",
+    y = "Delivery time (minutes)",
+    fill = "Summary"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 15, hjust = 1))
+```
+
+### What the added comparison shows
+
+```{r}
+#| label: ummay-interpretation-values
+extension_storm <- extension_summary |>
+  filter(weather_condition == "Heavy Rain / Storm")
+```
+
+For heavy rain or storms, the mean delivery time is **`r round(extension_storm$actual_delivery_time_min_mean, 2)` minutes**, while the median is **`r round(extension_storm$actual_delivery_time_min_median, 2)` minutes**. The mean is higher, which is consistent with some longer deliveries pulling it upward. The graph lets me check the same difference in the other weather groups instead of relying on one average.
+
+A delivery service could use the median to describe a typical order while also examining the spread and longer waits when planning staffing. These records appear to be synthetic, so this example demonstrates the workflow rather than establishing real effects of weather. The comparisons are descriptive and do not show that weather caused a particular delivery time.
+
+This extension adds a named list of functions and `.names` inside `across()`, uses `if_all()` to filter several columns together, and uses `pivot_longer()` to prepare summary results for plotting. The relevant documentation is available for [`across()` and `if_all()`](https://dplyr.tidyverse.org/reference/across.html) and [`pivot_longer()`](https://tidyr.tidyverse.org/reference/pivot_longer.html).
+
 ## Conclusion
 
 `across()` let me replace repeated lines with one line that says which columns and which function. I showed how to:

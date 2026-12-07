@@ -261,3 +261,116 @@ Some limits to keep in mind:
 - People who race many times are probably not a random group. They may be the runners who were already good at this, so experience and talent are mixed together.
 
 In terms of the tidyverse, `left_join()` made the analysis possible by bringing race distance into the results table, and `case_when()` turned raw numbers into the groups that the comparison is built on.
+
+
+## Extension by Anastasiia G: Comparing Running Pace by Age, Gender, and Experience
+
+Esra's original analysis showed that running pace changes with age and experience. I wanted to extend this by examining whether the same patterns appear when runners are also separated by gender.
+
+For this example, I will use `filter()`, `group_by()`, `summarise()`, and `facet_wrap()`.
+
+### 1. Check the gender categories
+
+First, I used `count()` to see how gender is represented in the existing dataset.
+
+```{r}
+ultra_clean %>%
+  count(gender, sort = TRUE)
+```
+### 2. Calculate median pace by age, gender, and experience
+
+Next, I created a summary that compares running pace across three variables.
+
+Since pace is only available for runners who finished, I filtered out records without a finish time or valid pace.
+
+```{r}
+gender_pace <- ultra_clean %>%
+  filter(
+    finished,
+    !is.na(pace),
+    !is.na(gender),
+    gender != ""
+  ) %>%
+  group_by(experience, age_group, gender) %>%
+  summarise(
+    finishes = n(),
+    median_pace = median(pace),
+    .groups = "drop"
+  ) %>%
+  filter(finishes >= 10) %>%
+  mutate(
+    age_group = factor(
+      age_group,
+      levels = c("18-29", "30-39", "40-49", "50-59", "60+")
+    )
+  )
+
+gender_pace
+```
+
+Here, `group_by()` creates separate groups for each combination of age, gender, and experience.
+
+The `summarise()` function calculates the median pace and number of finishing records in each group.
+
+I used the median instead of the mean because extreme finish times can affect averages.
+
+I also kept groups with at least 10 finishing records to avoid showing trends based on very small samples. The `factor()` function keeps age groups in their natural order.
+
+### 3. Visualize the differences
+
+Now I used `ggplot2` to compare median running pace across age groups.
+
+I separated the plots by experience level using `facet_wrap()` so we can compare runners with similar numbers of recorded races.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 5
+
+ggplot(
+  gender_pace,
+  aes(
+    x = age_group,
+    y = median_pace,
+    color = gender,
+    group = gender
+  )
+) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2.5) +
+  facet_wrap(~experience) +
+  scale_color_manual(
+    values = c("#24476B", "#A66A81")
+  ) +
+  labs(
+    title = "Ultramarathon Running Pace by Age and Gender",
+    subtitle = "Comparison across experience levels",
+    x = "Age Group",
+    y = "Median Pace (minutes per km)",
+    color = "Gender",
+    caption = "Only groups with at least 10 finishing records are shown"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold"),
+    legend.position = "top",
+    panel.grid.minor = element_blank()
+  )
+```
+
+The results show that median running pace generally increases with age, especially among runners with fewer recorded races. However, among runners with five or more races, the differences across age groups are smaller, and the pace patterns for men and women are more similar.
+
+This suggests that experience may be associated with more consistent performance across age groups. However, these are descriptive results and do not establish that experience causes better performance.
+
+### 4. Interpretation and limitations
+
+This extension adds another dimension to Esra's analysis by allowing comparisons within experience levels rather than looking at age alone.
+
+It also demonstrates how multiple grouping variables and faceted plots can help reveal patterns that may be hidden in an overall summary.
+
+However, these are descriptive comparisons rather than evidence of a causal relationship. The data contains race results, so runners can appear multiple times. Additionally, median pace is calculated only for runners who finished their races.
+
+## Extension Conclusion
+
+By combining `filter()`, `group_by()`, `summarise()`, and `facet_wrap()`, I extended the original analysis to compare running pace across age, gender, and experience.
+
+This example demonstrates how Tidyverse functions can be used to explore multiple variables while keeping the code relatively simple and readable.

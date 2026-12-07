@@ -7,7 +7,7 @@ editor: visual
 
 ## Introduction
 
-This vignette shows how TIdyverse functions can be applied to filter, transform, summarize, and visualize fuel efficiency data. We can use 'mpg' dataset within ggplot2 package to compare fuel efficiency through vehicle classes.
+This vignette shows how Tidyverse functions can be applied to filter, transform, summarize, and visualize fuel efficiency data. We can use 'mpg' dataset within ggplot2 package to compare fuel efficiency through vehicle classes.
 
 ## Load Package and Dataset
 
@@ -71,6 +71,136 @@ ggplot(mpg_summary,
 ```
 
 The chart acts as a clear identification of which classes reach greater or lesser average fuel efficiency.
+
+## Extension (Dillon L): Did fuel efficiency improve from 1999 to 2008?
+
+*This section was added by Dillon L as a TidyVerse EXTEND contribution. The sections above are Muntasir M's original work.*
+
+The original example kept only the 2008 cars. The `mpg` dataset also has cars from 1999, so we can ask a follow-up question: **did each vehicle class get more fuel efficient between 1999 and 2008?** This extension shows three more tidyverse functions: `pivot_wider()`, `pivot_longer()`, and `facet_wrap()`.
+
+### Step 1: Summarize both years at once
+
+Instead of filtering to one year, we group by **two** columns, `class` and `year`. `summarise()` then returns one row for each class in each year. We create the same `mean_mpg` column used above, so the two analyses stay comparable.
+
+```{r}
+class_by_year <- mpg %>%
+  mutate(mean_mpg = (cty + hwy) / 2) %>%
+  group_by(class, year) %>%
+  summarise(
+    vehicle_count = n(),
+    average_mpg = round(mean(mean_mpg), 2),
+    .groups = "drop"
+  )
+
+class_by_year
+```
+
+This table is in **long** format: each class appears twice, once for 1999 and once for 2008. That shape is good for plotting but awkward for subtracting one year from the other.
+
+### Step 2: Put the years side by side with `pivot_wider()`
+
+`pivot_wider()` turns the values of one column into new column names. Here, `names_from = year` makes one column per year, and `values_from = average_mpg` fills those columns with the averages. `names_prefix = "mpg_"` gives the new columns names that start with a letter (`mpg_1999`, `mpg_2008`). R column names that start with a number need backticks, so the prefix makes them easier to use.
+
+We drop `vehicle_count` first. If we kept it, `pivot_wider()` would treat it as part of each row's identity and the two years would not line up on one row.
+
+```{r}
+mpg_change <- class_by_year %>%
+  select(class, year, average_mpg) %>%
+  pivot_wider(
+    names_from = year,
+    values_from = average_mpg,
+    names_prefix = "mpg_"
+  ) %>%
+  mutate(change = round(mpg_2008 - mpg_1999, 2)) %>%
+  arrange(desc(change))
+
+mpg_change
+```
+
+Now each class has one row, and `mutate()` can subtract the 1999 average from the 2008 average. A positive `change` means the class got more fuel efficient. Some classes have only a few cars (check `vehicle_count` in the Step 1 table, for example the 2seater class), so small changes in those classes may reflect which models happen to be in the data rather than a real trend.
+
+In this data, midsize cars improved the most (about 1.4 MPG), while subcompacts went the other way and dropped by about 2.3 MPG. Pickups barely changed.
+
+### Step 3: Plot the change
+
+A dumbbell chart shows both years and the gap between them. `geom_segment()` draws a line from the 1999 value to the 2008 value, and `geom_point()` marks each year. We plot from the long `class_by_year` table for the points, and from the wide `mpg_change` table for the lines.
+
+```{r}
+ggplot() +
+  geom_segment(
+    data = mpg_change,
+    aes(x = mpg_1999, xend = mpg_2008,
+        y = reorder(class, mpg_2008), yend = reorder(class, mpg_2008)),
+    color = "grey60"
+  ) +
+  geom_point(
+    data = class_by_year,
+    aes(x = average_mpg, y = class, color = factor(year)),
+    size = 3
+  ) +
+  scale_color_manual(values = c("1999" = "grey50", "2008" = "steelblue")) +
+  labs(
+    title = "Average Fuel Efficiency by Vehicle Class, 1999 vs 2008",
+    x = "Average of City and Highway MPG",
+    y = "Vehicle Class",
+    color = "Model Year"
+  ) +
+  theme_minimal()
+```
+
+### Step 4: Compare city and highway driving with `pivot_longer()`
+
+The original analysis averaged city and highway MPG into one number. That hides a useful detail: some classes lose much more efficiency in city driving than others. `pivot_longer()` does the opposite of `pivot_wider()`. It stacks the `cty` and `hwy` columns into one `mpg` column, with a new `driving` column that says which kind of driving each value came from.
+
+```{r}
+mpg_long <- mpg %>%
+  filter(year == 2008) %>%
+  select(model, class, cty, hwy) %>%
+  pivot_longer(
+    cols = c(cty, hwy),
+    names_to = "driving",
+    values_to = "mpg"
+  ) %>%
+  mutate(driving = recode(driving, cty = "City", hwy = "Highway"))
+
+head(mpg_long)
+```
+
+Each car now has two rows, one for city and one for highway. That long shape lets ggplot use `driving` as a variable. `facet_wrap(~ driving)` draws one panel for each kind of driving, on the same x-axis so the panels are easy to compare.
+
+```{r}
+ggplot(mpg_long, aes(x = mpg, y = reorder(class, mpg))) +
+  geom_boxplot(fill = "steelblue", alpha = 0.4) +
+  facet_wrap(~ driving) +
+  labs(
+    title = "City vs Highway MPG by Vehicle Class (2008)",
+    x = "Miles per Gallon",
+    y = "Vehicle Class"
+  ) +
+  theme_minimal()
+```
+
+Finally, we can measure the city-to-highway gap for each class. Here we group the long data by `class` and `driving`, take the average, and use `pivot_wider()` again to put city and highway side by side.
+
+```{r}
+mpg_long %>%
+  group_by(class, driving) %>%
+  summarise(average_mpg = mean(mpg), .groups = "drop") %>%
+  pivot_wider(names_from = driving, values_from = average_mpg) %>%
+  mutate(highway_gain = round(Highway - City, 2)) %>%
+  arrange(desc(highway_gain))
+```
+
+`highway_gain` is how many more miles per gallon a class gets, on average, on the highway than in the city.
+
+Pickups gain the least on the highway (under 4 MPG), so their poor fuel economy holds in both kinds of driving. Midsize, subcompact, and compact cars gain about 8 to 9 MPG. The 2seater class shows the largest gain, but it has only 3 cars in 2008.
+
+### What the extension adds
+
+- Grouping by two variables (`class` and `year`) summarizes several years in one step instead of filtering to one.
+- `pivot_wider()` moves values into columns so we can do arithmetic across them, such as the 1999-to-2008 change.
+- `pivot_longer()` stacks columns into rows so ggplot can treat them as a variable, which makes `facet_wrap()` comparisons possible.
+- The 1999 vs 2008 comparison describes the models in this dataset only. The `mpg` data contains popular models from those two years, not every car sold, so it should not be read as a measure of the whole US fleet.
 
 ## Conclusion
 

@@ -21,7 +21,7 @@ This vignette shows how to use forcats to clean up and summarize a messy categor
 The forcats functions covered:
 
 | Function | What it does |
-|---|---|
+|------------------------------------|------------------------------------|
 | `fct_infreq()` | Orders categories from most to least common |
 | `fct_lump_n()` | Keeps the top *n* categories and groups the rest into "Other" |
 | `fct_collapse()` | Combines several categories into one |
@@ -31,6 +31,10 @@ The forcats functions covered:
 | `fct_reorder()` | Orders categories by another variable |
 | `fct_rev()` | Reverses the order |
 | `fct_drop()` | Removes categories that no longer have any rows |
+
+### Extension (Kailot H.):
+
+This extension expands the `forcats` vignette by integrating `stringr`, `dplyr`, `tidyr`, and `ggplot2` into a connected multi-package workflow. First, instead of collapsing cross-sreed labels manually, `stringr::str_detect` and `stringr::stri_remove_all` are used to automatically classify dogs as `"mix/crossbreed"` versus `"single breed/listed"` and standardize base breed names across the entire data set. Second, the `ZipCode` column is mapped to NYC's five boroughs using `stringr::str_sub` and `dplyr::case_when`, then reshaped with `tidyr::pivot_wider` and plotted as a heatmap to compare top breed shares by borough. Finally, both features are combined using `forcats::fct_reorder` and a proportional stacked bar chart to show how the share of mixed breed versus single-breed dogs varies across NYC boroughs.
 
 ## Load the data
 
@@ -71,6 +75,12 @@ n_distinct(dogs$breed)
 
 `str_to_title()` from stringr fixes capitalization, so "COCKAPOO" and "Cockapoo" become the same value. Even after that, there are `r n_distinct(dogs$breed)` different breeds, which is far too many to read in a chart.
 
+### Load tidyr
+
+```{r}
+library(tidyr)
+```
+
 ## The problem: too many categories
 
 Here is what happens when we plot the breed column as it is.
@@ -83,9 +93,9 @@ dogs |>
 
 There are three problems:
 
-1. **"Unknown" is listed as if it were a breed.** It's really missing data.
-2. **The same breed has several names.** "French Bulldog" and "Bull Dog, French" are both in the data, and pit bulls appear under several labels.
-3. **There are hundreds of rare breeds.** Most appear only a few times.
+1.  **"Unknown" is listed as if it were a breed.** It's really missing data.
+2.  **The same breed has several names.** "French Bulldog" and "Bull Dog, French" are both in the data, and pit bulls appear under several labels.
+3.  **There are hundreds of rare breeds.** Most appear only a few times.
 
 ## Step 1: Turn "Unknown" into a real missing value with `fct_na_level_to_value()`
 
@@ -236,7 +246,7 @@ The same three steps clean up the names: mark the placeholders as missing, lump 
 ## Summary
 
 | Problem | forcats solution |
-|---|---|
+|------------------------------------|------------------------------------|
 | A placeholder like "Unknown" counted as a real category | `fct_na_level_to_value()` |
 | The same category spelled several ways | `fct_collapse()` |
 | Too many rare categories | `fct_lump_n()` |
@@ -245,6 +255,121 @@ The same three steps clean up the names: mark the placeholders as missing, lump 
 | Charts upside down | `fct_rev()` |
 
 The key idea is that a factor keeps both the values and the *order* of the categories, and forcats lets you change that order and those categories without touching the underlying data.
+
+## Extension (Kailot H.): Combining `forcats` with `stringr`, `tidyr`, and `ggplot2`
+
+### Using `stringr` to clean crossbreeds and flag mixes
+
+In Step 2, several `"Crossbreed"` labels were collapsed with `fct_collapse()`. Because there are hundreds of breeds in the data set, we can combine `stringr::str_detect()` and `stringr::str_remove_all()` with `forcats` to flag mixes and strip `"Crossbreed"` or `"Mix"` suffixes across the entire data set automatically. Additionally, `stringr::str_squish` removes leading or trailing spaces and collapses repeated spaces inside a string.
+
+```{r}
+dogs_cleaned <- dogs |> 
+  filter(!is.na(breed)) |> 
+  mutate(
+    breed_chr = as.character(breed),
+    breed_type = if_else(
+      str_detect(BreedName, regex("crossbreed|\\mix\\b|/", ignore_case = TRUE)),
+      "Mix / Crossbreed",
+      "Single Breed Listed"
+    ),
+    base_breed = breed_chr |>
+      str_remove_all(regex("\\s*(crossbreed|\\bmix\\b)$", ignore_case = TRUE)) |> 
+      str_squish() |> 
+      factor()
+  )
+
+tibble(
+  before_stringr = n_distinct(dogs$breed, na.rm = TRUE),
+  after_stringr  = n_distinct(dogs_cleaned$base_breed)
+)
+```
+
+### Reshaping borough breed preferences with `dplyr` and `tidyr::pivot_wider()`
+
+Earlier, `ZipCode` was read in as text so R wouldn't treat ZIP codes as numbers. We can use `stringr::str_sub()` and `dplyr::case_when()` to map each dog's 3-digit ZIP prefix to its NYC borough and then use `tidyr::pivot_wider()` and `ggplot2::geom_tile()` to compare which breeds are most popular in each borough.
+
+```{r}
+#| fig-height: 5
+
+dogs_boro <- dogs_cleaned |> 
+  mutate(
+    zip_prefix = str_sub(ZipCode, 1, 3),
+    borough = case_when(
+      zip_prefix %in% c("100", "101", "102") ~ "Manhattan",
+      zip_prefix %in% c("103") ~ "Staten Island",
+      zip_prefix %in% c("104") ~ "Bronx",
+      zip_prefix %in% c("112") ~ "Brooklyn",
+      zip_prefix %in% c("110", "111", "112", "113", "114", "116") ~ "Queens",
+    TRUE ~ NA_character_
+      )
+  ) |> 
+  drop_na(borough)
+
+borough_breeds <- dogs_boro |>
+  mutate(top_breed = fct_lump_n(base_breed, n = 8, other_level = "Other")) |>
+  count(borough, top_breed) |>
+  group_by(borough) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  filter(top_breed != "Other")
+
+borough_breeds |>
+  mutate(share_pct = scales::percent(share, accuracy = 0.1)) |>
+  select(Breed = top_breed, borough, share_pct) |>
+  pivot_wider(names_from = borough, values_from = share_pct)
+
+ggplot(borough_breeds, aes(x = fct_infreq(borough),
+                           y = fct_rev(fct_infreq(top_breed)),
+                           fill = share)) +
+  geom_tile(color = "white", 
+            linewidth = 0.8) +
+  geom_text(aes(label = scales::percent(share, accuracy = 0.1)), 
+            size = 3.3) +
+  scale_fill_gradient(low = "#eef5fc", 
+                      high = "#2a78d6", 
+                      labels = scales::percent) +
+  labs(
+    title = "Share of top dog breeds across NYC boroughs",
+    subtitle = "Percentage of all licensed dogs within each borough",
+    x = NULL, y = NULL, fill = "Share"
+  ) +
+  theme_minimal()
+
+```
+
+### Comparing mix/crossbreed share across boroughs with `fct_reorder()`
+
+Combining the regex `breed_type` classification with the `ZipCode`-based `borough` mapping lets us see how the share of mixed-breed versus single-breed dogs varies across NYC boroughs.
+
+```{r}
+#| fig-height: 4
+
+borough_mix_share <- dogs_boro |>
+  count(borough, breed_type) |>
+  group_by(borough) |>
+  mutate(
+    share = n / sum(n),
+    mix_share = sum(share[breed_type == "Mix / Crossbreed"])
+  ) |>
+  ungroup() |>
+  mutate(borough = fct_reorder(borough, mix_share))
+
+ggplot(borough_mix_share, aes(x = share, y = borough, fill = breed_type)) +
+  geom_col(width = 0.7) +
+  scale_x_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c(
+    "Mix / Crossbreed" = "#2a78d6",
+    "Single Breed Listed" = "#aecbeb"
+  )) +
+  labs(
+    title = "Share of mixed/crossbreed vs. single-breed dogs by NYC borough",
+    subtitle = "Boroughs ordered by share of mixed/crossbreed dogs using fct_reorder()",
+    x = "Share of licensed dogs",
+    y = NULL,
+    fill = "Listing Type"
+  ) +
+  theme_minimal()
+```
 
 ## Source
 
