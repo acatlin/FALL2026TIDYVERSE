@@ -257,7 +257,8 @@ Initial Description and Link: Analyzing Vehicle Fuel Efficiency with Tidyverse. 
 
 Initial Description and Link: *TBD*
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended [Ummay R's Iris vignette](vignettes/ummay_r_iris_pivot_longer.qmd) using data reshaping, feature engineering, descriptive statistics, visualizations, and correlation analysis.
+
 
 ### Nicholas W
 
