@@ -301,9 +301,7 @@ Revision/Addition Description and Link: *TBD*
 ### Supriya P
 Initial Description and Link: `rename_with()` and `across()` from dplyr on FiveThirtyEight's Bad Drivers data, comparing driver behavior with car insurance premiums. [supriya_p_across_bad_drivers.qmd](vignettes/supriya_p_across_bad_drivers.qmd)
 
-Initial Description and Link: *TBD*
-
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Added a 1999 vs. 2008 comparison to Akash S's fuel economy vignette using `pivot_wider()` and a grouped `filter()`. PR link to be added..
 
 ### Tenzin T
 Initial Description and Link:This vignette demonstrates the implementation of Tidyverse packages to explore MTA Subway Hourly Ridership data for December 2024.[Tenzin_T_MTA_subway_ridership.qmd](vignettes/Tenzin_T_MTA_subway_ridership.qmd)
