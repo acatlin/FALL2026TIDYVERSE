@@ -1,0 +1,138 @@
+---
+title: "tidyVerse"
+author: "Mubin Ejaz"
+format: html
+editor: visual
+---
+
+## TidyVerse Assignment
+
+```{r}
+#Loading the package, tidyverse
+library(tidyverse)
+
+```
+
+## Introduction:
+
+I'd like to look at correlation between:
+
+1\) Different genders and their glucose levels\
+2) Different household income and glucose levels\
+3) People with glucose vs parents having diabetes or not.
+
+```{r}
+#Loading diabetes dataset from Kaggle.com
+DiabetesData <- read.csv(
+  "https://drive.usercontent.google.com/download?id=1KeT2EImIqQS6IUuRGZfePNNrDMB6F8jh&export=download&confirm=t"
+)
+
+```
+
+```{r}
+# Group the data by age group and gender
+DiabetesData %>% group_by(age_group, gender)%>%
+  
+  # Calculate the average random glucose level for each group
+  summarise(
+    avg_glucose = mean(random_glucose_mg_dl)
+  )
+
+#loading graphing library to analyse and visualize the data 
+library(ggplot2)
+
+# Group the data by age group and gender, then calculate the
+# average random glucose level for each group.
+DiabetesData %>%
+  group_by(age_group, gender) %>%
+  
+  # Calculate the average glucose level and remove the grouping
+  # from the resulting data frame.
+  summarise(
+    avg_glucose = mean(random_glucose_mg_dl),
+    .groups = "drop"
+  ) %>%
+  
+  
+  # Create a bar chart with age group on the x-axis,
+  # average glucose on the y-axis, and gender represented by fill.
+  ggplot(aes(x = age_group, y = avg_glucose, fill = gender)) +
+  
+  
+  # Create side-by-side bars for each gender within each age group.
+  geom_col(position = "dodge")
+
+
+
+
+
+```
+
+```{r}
+# Create a new data frame called "db" by selecting the variables
+# needed for the analysis from the DiabetesData dataset.
+db <- DiabetesData %>% 
+  select(annual_income,
+         gender,
+         age_group,
+         weight_kg,
+         random_glucose_mg_dl)
+
+# Create a scatter plot to examine the relationship between
+# annual income and random glucose levels.
+ggplot(db, aes(x = annual_income, y = random_glucose_mg_dl)) +
+  
+   # Add individual data points to the plot.
+  # A low alpha value makes the points more transparent,
+  # which helps when many points overlap.
+  geom_point(alpha=0.1)+
+  
+ # Add a linear regression line to show the overall trend
+  # between annual income and random glucose level.
+  geom_smooth(method="lm")
+
+# There seems to be no / week correletion between annual income and diabetes / glucose levels 
+
+
+
+```
+
+```{r}
+#The data is already in decent shape. 
+
+db2 <- DiabetesData |>
+#filling in some NA values for diabetes status using the diabetes_type column
+  mutate(diabetes = coalesce(diabetes_status,
+                             if_else(diabetes_type == "No Diabetes", 0, 1))) |>
+  filter(!is.na(diabetes)) |>
+#keeping only columns containing numeric values  
+  select(where(is.numeric))
+```
+
+```{r}
+#creating a table that will help find the metrics most correlated with diabetes
+correlations <- db2 |>
+  summarise(across(-diabetes, ~ cor(.x, diabetes, use = "complete.obs"))) |>
+#This table will be pivoted to long format and have every numeric variable in DiabetesData (or, simply every variable in db2) in one column, and the correlation between it and diabetes in the other 
+  pivot_longer(everything(), names_to = "variable", values_to = "r") |>
+  arrange(desc(abs(r)))
+
+```
+
+```{r}
+correlations |>
+#filtering out diabetes_status, and diabetes_risk_score as they don't provide much information  
+  filter(!(variable %in% c("diabetes_status", "diabetes_risk_score"))) |> 
+  slice_head(n = 15) |>
+#using fct_reorder with abs(r) gets both the most positively and negatively correlated variables 
+  mutate(variable = fct_reorder(variable, abs(r)),
+         top = row_number() == 1) |>
+  ggplot(aes(r, variable, fill = top)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = round(r, 2)), hjust = -0.1, size = 3.2) +
+  scale_fill_manual(values = c("grey", "tomato")) +
+  labs(title = "Variables most correlated with diabetes status",
+       subtitle = paste("Strongest:", correlations$variable[2]),
+       x = "Correlation with diabetes", y = NULL) +
+  theme_minimal()
+```
