@@ -64,3 +64,189 @@ I grouped by species, flower part, and dimension so I could compare lengths and 
 - [R's built-in iris dataset](https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/iris.html)
 - [tidyr documentation for pivot_longer()](https://tidyr.tidyverse.org/reference/pivot_longer.html)
 
+
+
+---
+
+## Extension by Muntasir Mehran
+
+### Introduction
+
+The original vignette showcases how `pivot_longer()` facilitates the analysis of iris measurements by transforming wide-format data into a long-format organization.
+
+Echoing Ummay's example, I hoped to explore whether relationships between flower length and width could give more clarity about the differences among the three iris species.
+
+The extension indicaes more Tidyverse functions for data reshaping, feature engineering, statistical analysis, and visualization.
+
+### 1. Reshaping Data with pivot_wider()
+
+Having length and width in individual columns facilitates calculations involving both dimensions.
+
+```{r}
+#| message: false
+library(ggplot2)
+
+# Reshape length and width into separate columns
+iris_extended <- iris_long |>
+  pivot_wider(
+    id_cols = c(flower_id, Species, part),
+    names_from = dimension,
+    values_from = measurement_cm
+  )
+
+head(iris_extended, 6)
+```
+
+The `pivot_wider()` function does the opposite function of `pivot_longer()'. The values in the dimension column become two separate columns: Length and Width.
+
+Every flower now has two rows, showing its petal and sepal measurements.
+
+```{r}
+# Compare rows across data structures
+tibble(
+  original_rows = nrow(iris_wide),
+  long_rows = nrow(iris_long),
+  extended_rows = nrow(iris_extended)
+)
+```
+
+The newly reshaped dataset contains 300 rows. Although their structures differ, all three datasets indicate the same orignal measurements.
+
+### 2. Feature Engineering with mutate()
+
+Length and width provide useful information independently. When combined, these dimensions can give additional information regarding  the shape and relative size of flower components.
+
+```{r}
+# Create other features from existant measurements
+iris_extended <- iris_extended |>
+  mutate(
+    length_width_ratio = Length / Width,
+    estimated_area = Length * Width
+  )
+
+head(iris_extended, 6)
+```
+
+Making extra variables from existing measurements is epitome of feature engineering, a substantial technique in statistical analysis and machine learning.
+
+### 3. Statistical Summaries with across()
+
+The original example computes average measurements for each species. I expanded upon this  by integrating medians and standard deviations to grasp the distribution and variability of the measurements better.
+
+```{r}
+# Compute multiple statistics through numerical variables
+iris_statistics <- iris_extended |>
+  group_by(Species, part) |>
+  summarise(
+    flowers = n_distinct(flower_id),
+    across(
+      c(Length, Width, length_width_ratio, estimated_area),
+      list(
+        mean = ~ mean(.x, na.rm = TRUE),
+        median = ~ median(.x, na.rm = TRUE),
+        sd = ~ sd(.x, na.rm = TRUE)
+      ),
+      .names = "{.col}_{.fn}"
+    ),
+    .groups = "drop"
+  )
+
+# Round numerical results for readability
+iris_statistics |>
+  mutate(across(where(is.double), ~ round(.x, 2))) |>
+  print(width = Inf)
+```
+
+This approach is very effective when dealing with larger datasets having several numerical variables.
+
+### 4. Comparing Species Using Boxplots
+
+Boxplots lets us compare distributions instead of depending just on average measurements. 
+
+```{r}
+#| fig-width: 9
+#| fig-height: 5
+
+# Visualize the distribution
+ggplot(
+  iris_extended,
+  aes(
+    x = Species,
+    y = length_width_ratio,
+    fill = Species
+  )
+) +
+  geom_boxplot(alpha = 0.8) +
+  facet_wrap(~ part, scales = "free_y") +
+  labs(
+    title = "Flower Shape Across Iris Species",
+    subtitle = "Comparison of length-to-width ratios",
+    x = "Iris Species",
+    y = "Length-to-Width Ratio",
+    caption = "Source: R built-in iris dataset"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+This visualization expands the original numerical summaries by letting us to study differences in both central tendency and variability.
+
+### 5. Exploring Relationships Between Measurements
+
+Scatterplots can contribute in pinpointing relationships between numerical factors and showcase possible differences amongst groups.
+
+```{r}
+#| fig-width: 9
+#| fig-height: 5
+
+# Compare length and width across species
+ggplot(
+  iris_extended,
+  aes(x = Length, y = Width, color = Species)
+) +
+  geom_point(alpha = 0.7, size = 2) +
+  facet_wrap(~ part, scales = "free") +
+  labs(
+    title = "Relationship Between Length and Width",
+    subtitle = "Petal and sepal measurements by species",
+    x = "Length (cm)",
+    y = "Width (cm)",
+    color = "Species",
+    caption = "Source: R built-in iris dataset"
+  ) +
+  theme_minimal()
+```
+
+This showcases how exploratory data analysis can provide informative and useful variables before building an overall statistical classification model.
+
+### 6. Measuring Correlation Between Length and Width
+
+To add to the visual analysis,compute Pearson correlation coefficients for each species and flower component.
+
+```{r}
+# Calculate grouped Pearson correlation coefficients
+iris_correlations <- iris_extended |>
+  group_by(Species, part) |>
+  summarise(
+    correlation = round(cor(Length, Width), 3),
+    .groups = "drop"
+  ) |>
+  arrange(desc(correlation))
+
+iris_correlations
+```
+
+Categorizing the data before computing correlations lets us study whether these trends vary throughout species and flower parts.
+
+### Conclusion
+
+All in all, the extension builds upon pivot_longer() by integrating additional Tidyverse functions to restructure, transform, summarize, and visualize iris measurements. I found especially useful how restrucuring the same dataset opened doors to understanding variablity, statistical relationships, and derived features without having to gather more data. These techniques reveal the vast utility of exploratory data analysis in statistical modelling and machine learning.
+
+### Additional Sources
+
+- [tidyr: pivot_wider()](https://tidyr.tidyverse.org/reference/pivot_wider.html)
+- [dplyr: mutate()](https://dplyr.tidyverse.org/reference/mutate.html)
+- [dplyr: across()](https://dplyr.tidyverse.org/reference/across.html)
+- [ggplot2: facet_wrap()](https://ggplot2.tidyverse.org/reference/facet_wrap.html)
+- [R documentation: Correlation](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/cor.html)
+
