@@ -1,6 +1,6 @@
 ---
 title: "Comparing City and Highway Fuel Economy with dplyr and ggplot2"
-author: "Akash Sourav"
+author: "Akash Sourav (extended by Esra D)"
 format:
   html:
     toc: true
@@ -157,6 +157,281 @@ ggplot(class_summary, aes(x = reorder(class, mean_highway), y = mean_highway)) +
   theme_minimal(base_size = 12)
 ```
 
+## Extension (Esra D): looking inside each vehicle class
+
+The limitations section below notes that "a class average can hide
+differences among its models." This extension looks at those differences.
+Instead of one average per class, it asks three questions:
+
+1. How spread out is highway mpg *within* each class?
+2. Which configurations are the best and worst in each class?
+3. Do any SUV or pickup configurations reach the range of compact cars?
+
+### Data for the extension
+
+`cars_clean` from section 2 no longer has the columns needed to describe a
+configuration, because section 1 kept only six variables. So the extension
+starts from `cars` again and applies **the same filters as section 2**, while
+keeping `displ` (engine size in litres), `trans` (transmission), and `fl`
+(fuel type: `c` CNG, `d` diesel, `e` ethanol E85, `p` premium,
+`r` regular). Sections
+5–7 all use this `cars_ext` table.
+
+```{r}
+#| label: extension-data
+cars_ext <- cars |>
+  filter(
+    !is.na(class),
+    !is.na(cty),
+    !is.na(hwy),
+    cty > 0,
+    hwy > 0
+  ) |>
+  select(manufacturer, model, year, class, displ, trans, fl, cty, hwy)
+
+# Same filters, so the number of rows must match section 2.
+stopifnot(nrow(cars_ext) == nrow(cars_clean))
+```
+
+### 5. Spread within each class
+
+`min()`, `max()`, and `sd()` (standard deviation) describe how far apart the
+configurations in a class are. A large standard deviation means the class
+contains both very efficient and much less efficient configurations.
+
+```{r}
+#| label: class-spread
+class_spread <- cars_ext |>
+  group_by(class) |>
+  summarise(
+    records = n(),
+    min_highway = min(hwy),
+    max_highway = max(hwy),
+    sd_highway = sd(hwy),
+    .groups = "drop"
+  ) |>
+  # Sort so the most spread-out class appears first.
+  arrange(desc(sd_highway))
+
+knitr::kable(
+  class_spread,
+  digits = 1,
+  col.names = c("Class", "Records", "Min highway mpg", "Max highway mpg",
+                "SD highway mpg"),
+  caption = "How much highway mpg varies within each class"
+)
+```
+
+A box plot shows the same idea visually. The box covers the middle half of
+the configurations in a class, and the line inside it is the median.
+`geom_jitter()` adds every configuration as a point, nudged slightly sideways
+so that points with the same value do not sit on top of each other.
+
+```{r}
+#| label: fig-class-boxplot
+#| fig-cap: "Highway mpg of every configuration, grouped by vehicle class."
+#| fig-width: 8
+#| fig-height: 5
+ggplot(cars_ext, aes(x = reorder(class, hwy, FUN = median), y = hwy)) +
+  geom_boxplot(outlier.shape = NA, fill = "#DCE8F0") +
+  geom_jitter(width = 0.15, height = 0, alpha = 0.5, color = "#356B8C") +
+  coord_flip() +
+  labs(
+    title = "Highway mpg within each vehicle class",
+    subtitle = "Each point is one configuration; classes ordered by median",
+    x = "Vehicle class",
+    y = "Highway fuel economy (mpg)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r}
+#| label: spread-findings
+widest <- class_spread |> slice_head(n = 2)
+top_configs <- cars_ext |> slice_max(hwy, n = 1)  # keeps ties
+smallest_class <- class_spread |> slice_min(records, n = 1, with_ties = FALSE)
+
+# Translate fuel codes into words, so the text stays correct if the codes change.
+fuel_names <- c(c = "CNG", d = "diesel", e = "ethanol (E85)",
+                p = "premium", r = "regular")
+top_fuels <- paste(unique(fuel_names[top_configs$fl]), collapse = ", ")
+
+# The highest value below the maximum, to show how far ahead the top rows are.
+next_highest <- cars_ext |>
+  filter(hwy < max(hwy)) |>
+  summarise(max_hwy = max(hwy)) |>
+  pull(max_hwy)
+```
+
+**`r widest$class[1]`** and **`r widest$class[2]`** have the largest standard
+deviations. The highest value in the whole dataset,
+**`r max(cars_ext$hwy)` mpg**, belongs to
+`r nrow(top_configs)` configuration(s)
+(`r paste(top_configs$manufacturer, top_configs$model, collapse = ", ")`),
+with fuel type: **`r top_fuels`**. The next highest value in the dataset is
+**`r next_highest` mpg**.
+
+The **`r smallest_class$class`** class has only
+**`r smallest_class$records` records**, so its standard deviation is based on
+very few values and should be read with caution.
+
+### 6. Best and worst configurations in each class
+
+`slice_max()` keeps the rows with the largest value of a column, and
+`slice_min()` keeps the smallest. After `group_by(class)`, they work separately
+inside each class. Because `hwy` is a whole number, several configurations in
+a class can share the top or bottom value. By default (`with_ties = TRUE`)
+both functions keep **all** tied rows. Setting `with_ties = FALSE` would keep
+only one, chosen by the order of the data, which is arbitrary. So we keep the
+ties and count them. `bind_rows()` stacks the best and worst rows into one
+table.
+
+```{r}
+#| label: best-worst-models
+best <- cars_ext |>
+  group_by(class) |>
+  slice_max(hwy, n = 1) |>
+  mutate(rank = "Best")
+
+worst <- cars_ext |>
+  group_by(class) |>
+  slice_min(hwy, n = 1) |>
+  mutate(rank = "Worst")
+
+best_worst <- bind_rows(best, worst) |>
+  ungroup() |>
+  select(class, rank, manufacturer, model, year, displ, trans, fl, hwy) |>
+  arrange(class, rank)
+
+knitr::kable(
+  best_worst,
+  col.names = c("Class", "Rank", "Manufacturer", "Model", "Year",
+                "Engine (L)", "Transmission", "Fuel", "Highway mpg"),
+  caption = "Most and least efficient configurations in each class (ties kept)"
+)
+```
+
+```{r}
+#| label: best-worst-findings
+tie_count <- best_worst |>
+  count(class, rank) |>
+  filter(n > 1)
+
+# Classes where every tied "worst" configuration runs on ethanol (E85).
+ethanol_worst <- worst |>
+  group_by(class) |>
+  summarise(all_ethanol = all(fl == "e"), .groups = "drop") |>
+  filter(all_ethanol)
+
+# Sentence about ties that also works when there are none.
+tie_text <- if (nrow(tie_count) == 0) {
+  "no class has tied values"
+} else {
+  paste0(nrow(tie_count), " class/rank combinations contain ties (",
+         paste0(tie_count$class, " ", tolower(tie_count$rank),
+                " (", tie_count$n, ")", collapse = ", "), ")")
+}
+
+# Classes whose best and worst rows share at least one model name.
+same_name <- best_worst |>
+  group_by(class) |>
+  summarise(
+    shared = length(intersect(model[rank == "Best"], model[rank == "Worst"])) > 0,
+    .groups = "drop"
+  ) |>
+  filter(shared)
+
+compact_best <- best_worst |> filter(class == "compact", rank == "Best")
+compact_worst <- best_worst |> filter(class == "compact", rank == "Worst")
+
+# Describe every row, so tied rows are listed instead of silently dropped.
+describe_rows <- function(rows) {
+  paste0("the ", rows$model, " with a ", rows$displ, " L engine and ",
+         fuel_names[rows$fl], " fuel (", rows$hwy, " mpg)",
+         collapse = "; ")
+}
+```
+
+The table has **`r nrow(best_worst)` rows** for
+**`r n_distinct(best_worst$class)` classes**: `r tie_text`.
+
+In **`r nrow(same_name)` classes**
+(`r paste(same_name$class, collapse = ", ")`), the same model name appears in
+both the best and the worst rows. A row is a configuration, not a model, so one model can appear with different years, engines, transmissions, and fuels.
+
+In the compact class, the best configuration is
+`r describe_rows(compact_best)`, and the worst is
+`r describe_rows(compact_worst)`.
+
+In **`r nrow(ethanol_worst)` classes**
+(`r paste(ethanol_worst$class, collapse = ", ")`), every worst configuration
+runs on ethanol (`e`). This matches outside information: according to the
+U.S. Department of Energy, flex-fuel vehicles get roughly 15–27% fewer miles
+per gallon on E85 than on gasoline
+([fueleconomy.gov](https://www.fueleconomy.gov/feg/ethanol.shtml)). These
+configurations also have large engines, so the dataset alone cannot separate
+the effect of fuel from the effect of engine size.
+
+### 7. Do SUVs and pickups reach the compact range?
+
+In section 3, compact cars have the highest class average, and SUVs and
+pickups have the two lowest. If any classes are completely separate, these
+are the most likely candidates, which is why we compare them. An average,
+however, does not tell us whether the *ranges* of the classes overlap. Here we find the lowest highway mpg among compact cars and
+count the SUV and pickup configurations at or above it.
+
+```{r}
+#| label: class-overlap
+worst_compact <- cars_ext |>
+  filter(class == "compact") |>
+  summarise(min_hwy = min(hwy)) |>
+  pull(min_hwy)
+
+overlap <- cars_ext |>
+  filter(class %in% c("suv", "pickup"), hwy >= worst_compact) |>
+  select(class, manufacturer, model, year, displ, trans, hwy) |>
+  arrange(desc(hwy))
+
+knitr::kable(
+  overlap,
+  col.names = c("Class", "Manufacturer", "Model", "Year", "Engine (L)",
+                "Transmission", "Highway mpg"),
+  caption = paste("SUV and pickup configurations with highway mpg of at least",
+                  worst_compact, "(the lowest compact value)")
+)
+```
+
+```{r}
+#| label: overlap-findings
+overlap_counts <- cars_ext |>
+  filter(class %in% c("suv", "pickup")) |>
+  group_by(class) |>
+  summarise(
+    total = n(),
+    at_or_above = sum(hwy >= worst_compact),
+    models = n_distinct(model[hwy >= worst_compact]),
+    .groups = "drop"
+  )
+
+suv_row <- overlap_counts |> filter(class == "suv")
+pickup_row <- overlap_counts |> filter(class == "pickup")
+
+pickup_text <- if (pickup_row$at_or_above == 0) {
+  "none reach it"
+} else {
+  paste(pickup_row$at_or_above, "reach it")
+}
+
+big_total <- suv_row$total + pickup_row$total
+big_reach <- suv_row$at_or_above + pickup_row$at_or_above
+```
+
+Of **`r suv_row$total` SUV configurations**, **`r suv_row$at_or_above`**
+reach the lowest compact value of `r worst_compact` mpg, and they come from
+**`r suv_row$models` model(s)**
+(`r paste(unique(overlap$model[overlap$class == "suv"]), collapse = ", ")`).
+Of **`r pickup_row$total` pickup configurations**, **`r pickup_text`**.
+
 ## Findings and limitations
 
 ```{r}
@@ -178,6 +453,13 @@ class_gap <- highest_class$mean_highway - lowest_class$mean_highway
 - Across all configurations, highway fuel economy exceeds city fuel economy
   by **`r round(overall_gain, 1)` mpg on average**. This is the average of the
   row-level differences, not an average of equally weighted class averages.
+- *(Extension)* Within-class spread is largest for **`r widest$class[1]`**
+  (SD **`r round(widest$sd_highway[1], 1)` mpg**), and the dataset's top
+  value of **`r max(cars_ext$hwy)` mpg** comes from configurations with
+  **`r top_fuels`** fuel.
+- *(Extension)* **`r big_reach`** of **`r big_total`** SUV and pickup
+  configurations (**`r round(100 * big_reach / big_total)`%**) reach the
+  lowest compact value of `r worst_compact` mpg.
 
 These are descriptive comparisons of this sample. The classes have different
 numbers of configurations, and a class average can hide differences among its
