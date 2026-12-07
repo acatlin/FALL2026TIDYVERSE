@@ -68,7 +68,7 @@ Revision/Addition Description and Link: *TBD*
 
 Initial Description and Link: lubridate date handling (`make_date()`, `ymd()`, `wday()`, `floor_date()`, `days_in_month()`, `weeks()`, `%m+%`) on FiveThirtyEight's daily US births data, ending with the Friday the 13th effect — [aniss_s_lubridate_births.qmd](vignettes/aniss_s_lubridate_births.qmd)
 
-Revision/Addition Description and Link: *TBD*
+Revision/Addition Description and Link: Extended Anastasiia G's tourism vignette with the full 2019–2024 recovery path: indexing each country to 2019 with `group_by()` + `mutate()`, small-multiple line charts with `facet_wrap()`, lowest and recovery years with `slice_min(by = )`, and `left_join()` to keep countries not yet recovered — [PR #45](https://github.com/acatlin/FALL2026TIDYVERSE/pull/45)
 
 ### Arauca M
 

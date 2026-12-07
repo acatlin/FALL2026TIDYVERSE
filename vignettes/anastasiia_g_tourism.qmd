@@ -180,6 +180,145 @@ In this vignette, I demonstrated how three Tidyverse packages can be used togeth
 
 The analysis showed that tourism recovery varied across the ten selected countries. Portugal had the largest increase in international tourist arrivals between 2019 and 2024, while Singapore experienced the largest decrease.
 
+## Extension: The Path from 2019 to 2024 (added by Aniss S)
+
+The comparison above uses two years, 2019 and 2024. That shows *where* each country ended up, but not *how* it got there: how far arrivals fell during the pandemic, and in which year each country got back to its 2019 level. Two countries can show the same change between 2019 and 2024 after very different recoveries.
+
+This extension uses every year from 2019 to 2024, which `tourism_selected` already contains, and introduces a few functions not used above:
+
+- **`group_by()` + `mutate()`** to calculate a value *within* each country, without collapsing the rows the way `summarise()` does.
+- **`geom_line()` + `facet_wrap()`** to draw one small line chart per country.
+- **`slice_min()` with the `by` argument** to pick the lowest row, or the earliest year, for each country.
+- **`left_join()`** to combine two summary tables, with **`if_else()`** and **`is.na()`** to handle countries that have not recovered yet.
+
+### Checking the data first with `count()`
+
+An index needs a 2019 value for every country, and a line chart is misleading if years are missing. `count()` confirms that each country has all six years.
+
+```{r}
+# One row per country, n = number of years available (should be 6 for 2019-2024)
+tourism_selected %>%
+  count(Country, name = "Years_Available")
+```
+
+### Indexing each country to 2019 with `group_by()` and `mutate()`
+
+Spain receives far more visitors than Singapore, so their raw arrival counts cannot be compared on one chart. An **index** solves this: each country's 2019 arrivals are set to 100, and every other year is expressed relative to that. An index of 50 means half as many arrivals as in 2019.
+
+`summarise()` would return one row per country. Here every year is kept, so `mutate()` is used instead. Because the data is grouped, `Arrivals[Year == 2019]` looks up the 2019 value *of the same country* on every row.
+
+```{r}
+tourism_index <- tourism_selected %>%
+  # Work within each country separately
+  group_by(Country) %>%
+  # Divide each year's arrivals by the same country's 2019 arrivals
+  mutate(Index_2019 = Arrivals / Arrivals[Year == 2019] * 100) %>%
+  # Remove the grouping so later steps are not done per country by accident
+  ungroup() %>%
+  select(Country, Year, Arrivals, Index_2019)
+
+# Spain as an example: 2019 is exactly 100 by construction
+tourism_index %>%
+  filter(Country == "Spain") %>%
+  mutate(Index_2019 = round(Index_2019, 1))
+```
+
+### Drawing the recovery path with `geom_line()` and `facet_wrap()`
+
+`geom_line()` connects the yearly points, and `facet_wrap()` splits the chart into one panel per country so that the lines do not overlap. The dashed line at 100 marks the 2019 level, so a country is "recovered" once its line crosses it.
+
+```{r}
+#| fig-height: 5
+ggplot(tourism_index, aes(x = Year, y = Index_2019)) +
+  # Reference line: the 2019 level
+  geom_hline(yintercept = 100, linetype = "dashed", colour = "grey50") +
+  # One line and set of points per country
+  geom_line(colour = "steelblue", linewidth = 1) +
+  geom_point(colour = "steelblue", size = 1.5) +
+  # One small panel per country, in two rows
+  facet_wrap(~ Country, nrow = 2) +
+  # Show every year on the x axis, abbreviated to save space
+  scale_x_continuous(breaks = 2019:2024, labels = c("19", "20", "21", "22", "23", "24")) +
+  labs(
+    title = "International Tourist Arrivals, Indexed to 2019 = 100",
+    subtitle = "Dashed line = 2019 level",
+    x = "Year (2019–2024)",
+    y = "Arrivals index (2019 = 100)"
+  ) +
+  theme_minimal()
+```
+
+Every country collapsed in 2020, but the recoveries look very different. Portugal and Spain climbed back above the dashed line quickly, while Singapore fell almost to zero in 2021 and was still below its 2019 level in 2024. Only four of the ten countries had returned to their 2019 level by 2024.
+
+### Finding each country's lowest point with `slice_min()`
+
+`slice_min()` keeps the row with the smallest value of a column. With `by = Country`, it does this separately for each country, giving each country's worst year in one step. (The `by` argument is a shortcut for `group_by()` followed by `ungroup()`, available since dplyr 1.1.)
+
+```{r}
+tourism_trough <- tourism_index %>%
+  # For each country, keep the single year with the lowest index
+  slice_min(Index_2019, n = 1, by = Country) %>%
+  select(Country, Lowest_Year = Year, Lowest_Index = Index_2019)
+
+tourism_trough %>%
+  mutate(Lowest_Index = round(Lowest_Index, 1)) %>%
+  arrange(Lowest_Index)
+```
+
+### Finding the year each country recovered
+
+A country has "recovered" in the first year after 2019 in which its index is back to 100 or more. That is two steps: `filter()` keeps the years at or above 100, then `slice_min(Year)` keeps the earliest of those for each country.
+
+Countries that never got back to 100 have no row left after the filter. Joining this table onto the trough table with `left_join()` keeps every country and fills the missing recovery years with `NA`, which `if_else()` and `is.na()` then turn into readable text.
+
+```{r}
+recovery_year <- tourism_index %>%
+  # Only years after 2019 at or above the 2019 level
+  filter(Year > 2019, Index_2019 >= 100) %>%
+  # The earliest such year for each country
+  slice_min(Year, n = 1, by = Country) %>%
+  select(Country, Recovered_In = Year)
+
+recovery_table <- tourism_trough %>%
+  # left_join keeps all 10 countries, even those missing from recovery_year
+  left_join(recovery_year, by = "Country") %>%
+  mutate(
+    Lowest_Index = round(Lowest_Index, 1),
+    # Countries with no recovery year get NA from the join; label them instead
+    Recovered_In = if_else(is.na(Recovered_In), "Not yet (by 2024)", as.character(Recovered_In))
+  ) %>%
+  arrange(Recovered_In, Lowest_Index)
+
+recovery_table
+```
+
+This table adds the information the 2019-vs-2024 comparison could not show. Every country fell to between roughly 2% and 54% of its 2019 arrivals, in 2020 or 2021, and the recovery year ranges from 2022 to "not yet".
+
+### A data check: Portugal in 2022
+
+The recovery table shows Portugal back above its 2019 level already in 2022, earlier than any other country. A quick `filter()` and `arrange()` shows how unusual that is:
+
+```{r}
+tourism_index %>%
+  filter(Year == 2022) %>%
+  mutate(Index_2019 = round(Index_2019, 1)) %>%
+  arrange(desc(Index_2019)) %>%
+  select(Country, Index_2019)
+```
+
+In 2022 Portugal is the only one of the ten countries above its 2019 level, while neighbouring Spain is still below it. A jump like that may be real, but it can also come from a change in how a country's arrivals are counted. It would be worth checking the UN Tourism source notes for Portugal before relying on its 67.6% increase. More generally, plotting the full series is a cheap way to spot values that a two-year comparison hides.
+
+### Summary of the extension
+
+| Function | What it does | Used here to |
+|---|---|---|
+| `count()` | Counts rows per group | Check every country has all six years |
+| `group_by()` + `mutate()` | Calculates within groups, keeps all rows | Index each country to its own 2019 value |
+| `geom_line()` + `facet_wrap()` | Line chart, one panel per group | Show each country's recovery path |
+| `slice_min(by = )` | Lowest-value row per group | Find each country's worst year and its recovery year |
+| `left_join()` | Keeps all rows of the first table | Keep countries that have not recovered |
+| `if_else()` + `is.na()` | Replace missing values conditionally | Label countries with no recovery year |
+
 ## References
 
 - Our World in Data. *International Tourist Trips*. <https://ourworldindata.org/grapher/international-tourist-trips>
