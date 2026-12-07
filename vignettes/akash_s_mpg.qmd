@@ -191,6 +191,140 @@ This workflow shows how to move from row-level data to a readable comparison:
 creates a measure, `group_by()` and `summarise()` calculate class statistics,
 and `arrange()` and `ggplot2` make those results easier to interpret.
 
+## 5. Extension (Supriya P.): Did fuel economy change from 1999 to 2008?
+
+The sections above pool 1999 and 2008, which the limitations note points out.
+This extension separates the two years. It uses `tidyr::pivot_wider()` to put
+each year in its own column, so the change can be calculated with `mutate()`.
+It also uses a grouped `filter()` to compare the same models across both years.
+If needed, run `install.packages("tidyr")` once in the R console.
+
+### Overall averages by year
+
+```{r}
+#| label: ext-overall-by-year
+library(tidyr)
+
+year_overall <- cars_clean |>
+  group_by(year) |>
+  summarise(
+    records = n(),
+    mean_highway = mean(hwy),
+    .groups = "drop"
+  )
+
+knitr::kable(
+  year_overall,
+  digits = 1,
+  col.names = c("Year", "Records", "Mean highway mpg"),
+  caption = "Highway mpg by model year, all classes combined"
+)
+```
+
+Looking at all vehicles together, average highway mpg barely moved, from
+**`r round(year_overall$mean_highway[1], 1)`** in 1999 to
+**`r round(year_overall$mean_highway[2], 1)`** in 2008.
+
+### Change within each vehicle class
+
+`pivot_wider()` turns the long table (one row per class and year) into a wide
+one (one row per class). `names_from = year` makes a column for each year, and
+`names_prefix = "hwy_"` gives those columns names that start with a letter, so
+they are easy to use in `mutate()`.
+
+```{r}
+#| label: ext-class-change
+class_by_year <- cars_clean |>
+  group_by(class, year) |>
+  summarise(mean_highway = mean(hwy), .groups = "drop") |>
+  pivot_wider(
+    names_from = year,
+    values_from = mean_highway,
+    names_prefix = "hwy_"
+  ) |>
+  mutate(change = hwy_2008 - hwy_1999) |>
+  arrange(desc(change))
+
+knitr::kable(
+  class_by_year,
+  digits = 1,
+  col.names = c("Class", "1999 mean highway mpg", "2008 mean highway mpg",
+                "Change (mpg)"),
+  caption = "Change in mean highway mpg by vehicle class"
+)
+```
+
+`r sum(class_by_year$change > 0)` of the `r nrow(class_by_year)` classes
+improved. **`r class_by_year$class[1]`** gained the most, at
+`r round(class_by_year$change[1], 1)` mpg.
+
+### Change for the same models
+
+Class averages can shift just because a different mix of models was tested
+each year. To compare like with like, a grouped `filter()` keeps only models
+that appear in both years. Inside `group_by(manufacturer, model)`,
+`n_distinct(year) == 2` is checked separately for each model.
+
+```{r}
+#| label: ext-same-models
+model_by_year <- cars_clean |>
+  group_by(manufacturer, model) |>
+  filter(n_distinct(year) == 2) |>
+  group_by(manufacturer, model, year) |>
+  summarise(mean_highway = mean(hwy), .groups = "drop") |>
+  pivot_wider(
+    names_from = year,
+    values_from = mean_highway,
+    names_prefix = "hwy_"
+  ) |>
+  mutate(change = hwy_2008 - hwy_1999)
+
+model_change_summary <- model_by_year |>
+  summarise(
+    models = n(),
+    improved = sum(change > 0),
+    unchanged = sum(change == 0),
+    worse = sum(change < 0),
+    median_change = median(change)
+  )
+
+knitr::kable(
+  model_change_summary,
+  digits = 1,
+  col.names = c("Models in both years", "Improved", "Unchanged", "Worse",
+                "Median change (mpg)"),
+  caption = "Highway mpg change for models sold in both 1999 and 2008"
+)
+```
+
+```{r}
+#| label: fig-ext-model-change
+#| fig-cap: "Mean highway mpg for each model in 1999 and 2008. Each line connects the same model."
+#| fig-width: 8
+#| fig-height: 9
+ggplot(model_by_year, aes(y = reorder(model, hwy_2008))) +
+  geom_segment(aes(x = hwy_1999, xend = hwy_2008, yend = model), colour = "grey60") +
+  geom_point(aes(x = hwy_1999, colour = "1999"), size = 2.5) +
+  geom_point(aes(x = hwy_2008, colour = "2008"), size = 2.5) +
+  labs(
+    title = "Most models gained highway mpg between 1999 and 2008",
+    x = "Mean highway fuel economy (mpg)",
+    y = NULL,
+    colour = "Year"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+Of the **`r model_change_summary$models`** models sold in both years,
+**`r model_change_summary$improved`** improved and
+**`r model_change_summary$worse`** got worse. So most individual models became
+more efficient, even though the overall average barely changed. One likely
+reason is that the 2008 vehicles in this data have larger engines on average
+(mean `displ` of `r round(mean(cars$displ[cars$year == 1999]), 2)` liters in
+1999 vs. `r round(mean(cars$displ[cars$year == 2008]), 2)` in 2008) and include
+more SUVs. A pooled average can hide changes like these. Breaking the data out
+by year shows them.
+
 ## Reproducibility
 
 Save this file and click **Render** in RStudio, or run
