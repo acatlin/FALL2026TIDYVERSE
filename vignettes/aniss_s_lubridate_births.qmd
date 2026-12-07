@@ -420,6 +420,170 @@ Friday the 13th stands out at roughly **6% fewer**, nearly double the next-lowes
 Friday the 13ths in the data, the gap is consistent with the article's conclusion that some
 scheduled births are moved away from the date.
 
+# Extension by Akash Sourav: did the weekend gap change over time?
+
+Aniss's weekday chart pools all 15 years. My extension asks whether the difference
+between weekday and weekend births stayed the same from 2000 through 2014.
+It reuses the existing `births` data and demonstrates `case_when()`, grouped
+summaries, `pivot_wider()`, and `lag()` to make a comparison within each year.
+Saturday and Sunday count as weekends; public holidays on Monday through Friday
+remain in the weekday group.
+
+## Check that each year is complete
+
+Before comparing annual averages, I check for missing or duplicate dates and
+missing birth counts. `leap_year()` determines whether to expect 365 or 366 days.
+These checks stop the analysis if the data are incomplete rather than silently
+averaging a partial year.
+
+```{r}
+#| label: akash-check-calendar
+akash_coverage <- births |>
+  group_by(year) |>
+  summarise(
+    records = n(),
+    distinct_dates = n_distinct(date),
+    expected_days = if_else(leap_year(first(year)), 366L, 365L),
+    .groups = "drop"
+  )
+
+stopifnot(
+  !anyNA(births$date),
+  !anyNA(births$births),
+  all(akash_coverage$records == akash_coverage$distinct_dates),
+  all(akash_coverage$distinct_dates == akash_coverage$expected_days),
+  all(diff(sort(akash_coverage$year)) == 1)
+)
+
+akash_coverage |> knitr::kable()
+```
+
+All **`r nrow(akash_coverage)` years** contain their expected number of daily
+records. No days are removed or imputed in this extension.
+
+## Compare daily averages within each year
+
+`wday(..., week_start = 1)` numbers Monday as 1 and Sunday as 7, so values 6
+and 7 identify weekends. `case_when()` converts those numeric codes into two
+readable groups. `group_by(year, day_type)` then calculates separate weekday
+and weekend averages for every year.
+
+```{r}
+#| label: akash-yearly-day-types
+akash_yearly_means <- births |>
+  mutate(
+    day_type = case_when(
+      wday(date, week_start = 1) >= 6 ~ "Weekend",
+      TRUE ~ "Weekday"
+    )
+  ) |>
+  group_by(year, day_type) |>
+  summarise(
+    days_observed = n(),
+    average_daily_births = mean(births),
+    .groups = "drop"
+  )
+
+akash_yearly_means |>
+  filter(year == min(year)) |>
+  knitr::kable(digits = 1, caption = "Daily birth averages in the first year")
+```
+
+Comparing totals would mostly reflect that there are five weekdays but only
+two weekend days per week. Daily averages account for that difference in the
+number of observed days. Each day receives equal weight within its group.
+
+## Reshape the comparison and calculate the annual change
+
+`pivot_wider()` puts both averages on the same row for each year. Selecting only
+the year, day type, and average before pivoting prevents `days_observed` from
+becoming an unintended identifier that would split a year into multiple rows.
+
+The **weekend shortfall** is `1 - Weekend / Weekday`. A value of 0.35 means the
+average weekend day had 35% fewer births than the average weekday in that year.
+After `arrange(year)`, `lag()` retrieves the previous year's shortfall. Multiplying
+their difference by 100 expresses the annual change in **percentage points**.
+
+```{r}
+#| label: akash-weekend-gap
+akash_yearly_gap <- akash_yearly_means |>
+  select(year, day_type, average_daily_births) |>
+  pivot_wider(
+    names_from = day_type,
+    values_from = average_daily_births
+  ) |>
+  arrange(year) |>
+  mutate(
+    weekend_shortfall = 1 - Weekend / Weekday,
+    change_pp = 100 * (weekend_shortfall - lag(weekend_shortfall))
+  )
+
+# Round only the displayed table; calculations retain their original precision.
+akash_yearly_gap |>
+  transmute(
+    Year = year,
+    `Weekday daily mean` = round(Weekday),
+    `Weekend daily mean` = round(Weekend),
+    `Weekend shortfall` = scales::percent(weekend_shortfall, accuracy = 0.1),
+    `Change from prior year (pp)` = round(change_pp, 2)
+  ) |>
+  knitr::kable()
+```
+
+The first year's change is `NA` because there is no earlier year in the file.
+Leaving it missing avoids inventing a zero change. A positive change means the
+gap widened, while a negative change means it narrowed.
+
+## Visualize and interpret the result
+
+```{r}
+#| label: akash-weekend-gap-plot
+#| fig-width: 8
+#| fig-height: 4.5
+#| fig-cap: "Weekend birth shortfall relative to weekdays, calculated separately for each year."
+#| fig-alt: "Line chart showing a weekend birth shortfall of about 32 percent in 2000, rising to about 39 percent around 2009 and 2010, and falling to about 36 percent in 2014."
+ggplot(akash_yearly_gap, aes(x = year, y = weekend_shortfall)) +
+  geom_line(colour = "#356B8C", linewidth = 0.8) +
+  geom_point(colour = "#356B8C", size = 2) +
+  scale_x_continuous(breaks = seq(2000, 2014, by = 2)) +
+  scale_y_continuous(labels = scales::label_percent(accuracy = 1)) +
+  labs(
+    title = "The weekend birth gap changed over time",
+    subtitle = "Daily averages within each year; US SSA births, 2000-2014",
+    x = "Year",
+    y = "Weekend shortfall relative to weekdays"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r}
+#| label: akash-weekend-findings
+akash_first_year <- akash_yearly_gap |> slice_head(n = 1)
+akash_last_year <- akash_yearly_gap |> slice_tail(n = 1)
+akash_largest_gap <- akash_yearly_gap |>
+  slice_max(weekend_shortfall, n = 1, with_ties = FALSE)
+```
+
+The weekend shortfall was
+**`r scales::percent(akash_first_year$weekend_shortfall, accuracy = 0.1)` in `r akash_first_year$year`**
+and **`r scales::percent(akash_last_year$weekend_shortfall, accuracy = 0.1)` in `r akash_last_year$year`**.
+That is a net increase of
+**`r round(100 * (akash_last_year$weekend_shortfall - akash_first_year$weekend_shortfall), 1)` percentage points**,
+although the change was not a steady increase. The largest shortfall occurred in
+**`r akash_largest_gap$year`**, at
+**`r scales::percent(akash_largest_gap$weekend_shortfall, accuracy = 0.1)`**.
+
+This extends the pooled weekday comparison: the gap appears in every year, but
+its size varies. The data contain daily totals rather than birth-level medical
+records, delivery methods, or hospital staffing. The comparison is descriptive
+and does not establish what caused the gap or explain any individual birth.
+It also does not adjust for holidays or seasonal differences within each year.
+
+The extension uses the packages already loaded by the original vignette. Its
+new functions are documented in [dplyr's `case_when()` reference](https://dplyr.tidyverse.org/reference/case_when.html),
+[tidyr's `pivot_wider()` reference](https://tidyr.tidyverse.org/reference/pivot_wider.html),
+and [dplyr's `lag()` reference](https://dplyr.tidyverse.org/reference/lead-lag.html).
+
 # Summary
 
 | Function | What it does | Used here to |
