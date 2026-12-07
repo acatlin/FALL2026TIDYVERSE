@@ -55,7 +55,7 @@ Revision/Addition Description and Link: *TBD*
 ### Akash S
 Initial Description and Link: Demonstrates dplyr and ggplot2 by comparing city and highway fuel economy using the mpg dataset — [akash_s_mpg.qmd](vignettes/akash_s_mpg.qmd)
 
-Revision/Addition Description and Link: _TBD_
+Revision/Addition Description and Link: Extended Aniss S's births vignette with yearly weekday/weekend comparisons using `case_when()`, `pivot_wider()`, and `lag()`, plus a chart and interpretation — [aniss_s_lubridate_births.qmd](vignettes/aniss_s_lubridate_births.qmd).
 
 
 ### Andy C
